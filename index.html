@@ -1,0 +1,1207 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px) 0}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Andris Ansons CV</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* One fixed object: a worn grey CRT set (a generated photograph, cut into a stretchable frame).
+     The WebGL stage lives behind its glass. Section buttons live at the top of the page, like on the portfolio start page.
+     The frame image is 1929x1642 source px; --p is one source px in css px, so every number below is in source px. */
+  :root {
+    --bg: #0a0c0b;
+    --fg: #d9ddd5;
+    --muted: #a7b1a9;
+    --line: #38413b;
+    --acc: #f2c14e;
+    --acc-line: #6a5522;
+    --org: #c3d1ae;
+    --focus: #f2efe6;
+    --ink: #000;
+    --room: #08090a;
+    --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --t-fast: 140ms;
+    --t-swap: 120ms;
+    --t-crt: 260ms;
+    --t-press: 90ms;
+    --top-h: 44px;
+    --pd: 4000;
+    --p: calc(min(100vw, 160vh) / var(--pd));
+    --pad: 12px;
+    --gutter-l: max(16px, env(safe-area-inset-left, 0px));
+    --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+    color-scheme: dark;
+  }
+  @media (max-width: 900px) { :root { --pd: 3400; } }
+  @media (max-width: 520px) { :root { --pd: 3000; } }
+  html { background: var(--room); }
+  body { margin: 0; background: radial-gradient(ellipse 90% 70% at 50% 58%, #12161a 0%, var(--room) 72%); color: var(--fg); font: 400 12px/1.5 var(--mono); letter-spacing: 0.02em; overflow-x: clip; }
+  #track { height: 900vh; }
+  /* each stage of the timeline has its own colour: amber, pink, cyan. They are set on the card, the CV sheet, the tray and the cue. */
+  [data-stage="LV"] { --acc: #f2c14e; --acc-line: #6a5522; --org: #c3d1ae; }
+  [data-stage="DK"] { --acc: #ff7eb6; --acc-line: #6e2c4a; --org: #e3bccd; }
+  [data-stage="IT"] { --acc: #62d6f2; --acc-line: #1f5663; --org: #b3d6e2; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- top bar: the same buttons as the portfolio start page, at the top ---------- */
+  .tv { position: fixed; inset: 0; }
+  .top { position: absolute; left: 0; right: 0; top: 0; z-index: 5; box-sizing: border-box; height: calc(var(--top-h) + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) var(--gutter-r) 0 var(--gutter-l); display: flex; align-items: center; gap: 4px; }
+  .nav { position: relative; font: 500 13px/1 var(--mono); letter-spacing: 0.02em; color: var(--muted); background: none; border: 0; border-radius: 0; margin: 0 0 0 -12px; padding: 12px; min-height: 40px; cursor: pointer;
+    transition: color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out); }
+  .nav + .nav { margin-left: 0; }
+  .nav[aria-pressed="true"] { color: var(--fg); }
+  .nav[aria-pressed="true"]::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 7px; height: 1px; background: currentColor; }
+  .nav:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .nav:hover { color: var(--fg); } }
+
+  /* ---------- the set ---------- */
+  .set { position: absolute; left: var(--gutter-l); right: var(--gutter-r); top: calc(var(--top-h) + env(safe-area-inset-top, 0px)); bottom: max(env(safe-area-inset-bottom, 0px), 10px); }
+  .frame { position: absolute; inset: 0; z-index: 3; pointer-events: none; box-sizing: border-box; border-style: solid; border-color: transparent;
+    border-width: calc(230 * var(--p)) calc(311 * var(--p)) calc(412 * var(--p)) calc(286 * var(--p));
+    border-image-source: url(tv/tv_frame.webp);
+    border-image-slice: 230 311 412 286;
+    border-image-width: calc(230 * var(--p)) calc(311 * var(--p)) calc(412 * var(--p)) calc(286 * var(--p));
+    border-image-repeat: stretch; }
+  /* the glass reaches under the frame: it fills the outermost extent of the screen hole (190, 186, 197, 360 from the edges) */
+  .glass { position: absolute; z-index: 1; left: calc(190 * var(--p)); top: calc(186 * var(--p)); right: calc(197 * var(--p)); bottom: calc(360 * var(--p));
+    overflow: hidden; background: #000; container-type: size; touch-action: pan-y; isolation: isolate; }
+  .glass::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(155deg, rgba(255, 255, 255, 0.05), transparent 26%); }
+
+  /* the power switch: a latching cap cut from the same photograph. Pressed in means on. Hit area is never below 44px. */
+  .power { --pb: max(44px, calc(112 * var(--p))); position: absolute; z-index: 4; box-sizing: border-box; width: var(--pb); height: var(--pb);
+    right: calc(188.5 * var(--p) - var(--pb) / 2); bottom: calc(161.3 * var(--p) - var(--pb) / 2); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .power .cap { position: absolute; left: 50%; top: 50%; width: calc(112 * var(--p)); height: calc(112 * var(--p)); background: url(tv/tv_cap.png) center / 100% 100% no-repeat;
+    transform: translate(-50%, -50%); transition: transform var(--t-press) var(--ease-out), filter var(--t-press) var(--ease-out); }
+  .power[aria-pressed="true"] .cap { transform: translate(-50%, calc(-50% + 5 * var(--p))) scale(0.93); filter: brightness(0.82); }
+  .power:active .cap { transform: translate(-50%, calc(-50% + 6 * var(--p))) scale(0.9); filter: brightness(0.74); }
+  .power:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* screen content: power on and off is a collapse to a line, under 300ms */
+  .screen { position: absolute; inset: 0; }
+  .glass[data-power="on"] .screen { animation: crt-on var(--t-crt) var(--ease-out) both; }
+  .glass[data-power="off"] .screen { animation: crt-off var(--t-crt) var(--ease-out) forwards; }
+  @keyframes crt-on { 0% { transform: scale(0, 0.01); opacity: 0; } 40% { transform: scale(1, 0.01); opacity: 1; } 100% { transform: scale(1, 1); opacity: 1; } }
+  @keyframes crt-off { 0% { transform: scale(1, 1); opacity: 1; visibility: visible; } 55% { transform: scale(1, 0.01); opacity: 1; visibility: visible; }
+    99% { transform: scale(0, 0.01); opacity: 0.6; visibility: visible; } 100% { transform: scale(0, 0.01); opacity: 0; visibility: hidden; } }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  /* scanlines, tape noise, grain, warp, grade and vignette are drawn in the WebGL pass, not here */
+  .fx-glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(155deg, rgba(255, 255, 255, 0.04), transparent 24%); }
+  @media (prefers-contrast: more) { .fx-glass { display: none; } }
+
+  /* ---------- on-screen layer: kept inside the largest rectangle that is certain to be visible (286, 230, 311, 412 minus the glass inset) ---------- */
+  .ui { position: absolute; box-sizing: border-box; left: calc(96 * var(--p)); top: calc(44 * var(--p)); right: calc(114 * var(--p)); bottom: calc(52 * var(--p));
+    display: grid; padding: var(--pad); gap: var(--pad); pointer-events: none;
+    --fs: clamp(14px, calc(0.55cqw + 11px), 21px); font-size: var(--fs); line-height: 1.5;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) var(--sheet-h, calc(clamp(150px, 31cqh, 380px) + 3em));
+    grid-template-areas: "card" "stage" "slot"; }
+  .glass:not([data-mode]) .ui { visibility: hidden; }
+  .glass[data-mode="wide"] .ui { gap: 0; grid-template-columns: minmax(0, 1fr) var(--col-w, 300px); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage card" "stage slot"; }
+  .stage { grid-area: stage; }
+  /* small buttons everywhere on the tube. On touch the visible box stays small and an invisible layer around it brings the target to about 40px. */
+  .btn { position: relative; font: inherit; font-size: 0.85em; line-height: 1.35; font-weight: 500; letter-spacing: inherit; white-space: nowrap; color: var(--fg); background: var(--ink); border: 1px solid var(--acc); border-radius: 0; padding: 0.15em 0.6em; min-height: 24px; cursor: pointer; }
+  .btn::after { content: ''; position: absolute; inset: 0; }
+  @media (pointer: coarse) { .btn::after { inset: -8px -2px; } }
+  .btn[aria-expanded="true"] { border-color: var(--acc); color: var(--acc); }
+  @media (hover: hover) and (pointer: fine) { .btn:not([aria-expanded="true"]):hover { border-color: var(--muted); } }
+  .btn:active { transform: scale(0.97); }
+
+  /* character card, pinned at the top of every screen */
+  .card { grid-area: card; position: relative; z-index: 4; pointer-events: auto; background: var(--ink); border: 1px solid var(--acc-line); padding: 0.45em 0.65em 0.5em;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6em; align-items: start; }
+  .card h1 { margin: 0; font: 500 1em/1.3 var(--mono); }
+  .card .role { grid-column: 1 / -1; margin: 0; color: var(--acc); font-size: 0.85em; }
+  .card #profBtn { grid-column: 2; grid-row: 1; }
+  /* phone: the card is only the name and a small Profile button. The role, the facts and the profile text open together as one panel over the stage, so the character does not move. A tap anywhere on the card opens it. */
+  .glass[data-mode="narrow"] .card { padding: 0.3em 0.6em; align-items: center; }
+  .glass[data-mode="narrow"] .card #profBtn { position: static; }
+  .glass[data-mode="narrow"] .card #profBtn::after { inset: 0; }
+  .glass[data-mode="narrow"] .card h1 { white-space: nowrap; }
+  .facts { grid-column: 1 / -1; margin: 0.3em 0 0; font-size: 0.85em; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1em 0.8em; }
+  .facts dt { color: var(--org); }
+  .facts dd { margin: 0; }
+  .profile { position: absolute; left: -1px; right: -1px; top: 100%; background: var(--ink); border: 1px solid var(--acc-line); padding: 0.55em 0.7em 0.7em; font-size: 0.9em; max-height: 60cqh; overflow: auto; }
+  .profile p { margin: 0 0 0.5em; }
+  .profile p:last-child { margin: 0; color: var(--muted); }
+  .profile .role { margin: 0 0 0.3em; font-size: 1em; }
+  .profile .facts { margin: 0 0 0.6em; font-size: 1em; }
+
+  /* CV text on a plain black square: no shadows */
+  .sheet-slot { grid-area: slot; position: relative; min-height: 0; pointer-events: none; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; display: flex; flex-direction: column; pointer-events: auto; background: var(--ink); border: 1px solid var(--acc-line); }
+  .glass[data-mode="wide"] .sheet { inset: 0; height: auto; border-top: 0; }
+  .glass[data-mode="narrow"] .sheet[data-open="true"] { height: min(80cqh, var(--room-h, 60cqh)); }
+  .sheet-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.7em; padding: 0.55em 0.8em 0.4em; }
+  .sheet-bar h2 { margin: 0; font: 500 1.1em/1.3 var(--mono); color: var(--acc); }
+  .sh-more { display: none; }
+  .glass[data-mode="narrow"] .sh-more { display: inline-block; }
+  .sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 0.8em 0.8em; transition: opacity var(--t-swap) var(--ease-out); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .sheet-body.out { opacity: 0; }
+  /* the card and the CV live inside the tube: once the painter has a picture of them, the real HTML turns invisible (still clickable, focusable and readable by screen readers) */
+  .glass.painted .card, .glass.painted .sheet, .glass.painted .dev, .glass.painted .cue, .glass.painted .next { opacity: 0; }
+  .entry { border-top: 1px solid var(--line); padding: 0.55em 0; }
+  .entry:first-child { border-top: 0; padding-top: 0.15em; }
+  .entry > summary, .entry > .sum { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.7em; }
+  .entry > .sum { cursor: default; }
+  .entry > summary::-webkit-details-marker { display: none; }
+  .entry .t { font-weight: 500; padding-left: 2ch; text-indent: -2ch; }
+  .entry > summary .t::before { content: "+ "; color: var(--acc); font-weight: 500; }
+  .entry[open] > summary .t::before { content: "- "; }
+  .entry > .sum .t { padding-left: 0; text-indent: 0; }
+  .entry .d { color: var(--acc); white-space: nowrap; }
+  /* phone: the date goes under the title, so the title keeps the whole line */
+  .glass[data-mode="narrow"] .entry > summary, .glass[data-mode="narrow"] .entry > .sum { grid-template-columns: minmax(0, 1fr); }
+  .glass[data-mode="narrow"] .entry .d { padding-left: 2ch; }
+  .glass[data-mode="narrow"] .entry > .sum .d { padding-left: 0; }
+  .entry .org { margin: 0.15em 0 0; color: var(--org); padding-left: 2ch; }
+  .entry > .sum + .org { padding-left: 0; }
+  .entry ul { margin: 0.4em 0 0; padding-left: 4ch; }
+  .entry li { margin: 0.2em 0; }
+  .entry p.txt { margin: 0.4em 0 0; padding-left: 2ch; }
+  .grp { margin: 0.6em 0 0; padding: 0.7em 0 0.1em; border-top: 1px solid var(--line); color: var(--acc); font-weight: 500; font-size: 1em; letter-spacing: 0.14em; text-transform: uppercase; }
+  .rows { margin: 0; display: grid; gap: 0.8em; }
+  .rows dt { color: var(--acc); }
+  .rows dd { margin: 0.15em 0 0; overflow-wrap: anywhere; }
+  .rows a { color: var(--fg); text-underline-offset: 3px; }
+  .rows .mail { display: flex; gap: 0.7em; align-items: center; flex-wrap: wrap; }
+  .rows .mail span { user-select: all; overflow-wrap: anywhere; }
+
+  /* test tray, bottom left of the stage. It is painted into the tube like the card and the CV (the real controls stay on top, invisible). */
+  .dev { grid-area: stage; align-self: end; justify-self: start; position: relative; z-index: 3; pointer-events: auto; }
+  #ctl { box-sizing: border-box; position: absolute; left: 0; bottom: calc(100% + 0.4em); width: min(24em, calc(100cqw - 2 * var(--pad))); max-height: 70cqh; overflow: auto; background: var(--ink); border: 1px solid var(--acc-line); padding: 0.8em; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6em; }
+  #ctl[hidden] { display: none; }
+  #ctl label { min-width: 0; display: flex; align-items: center; gap: 0.7em; min-height: 1.9em; }
+  #ctl input { color: var(--acc); margin: 0; }
+  #ctl input[type="range"] { flex: 1; min-width: 0; height: 1.3em; accent-color: var(--acc); }
+  #ctl output { width: 4ch; text-align: right; color: var(--org); font-variant-numeric: tabular-nums; }
+  #ctl input[type="checkbox"] { accent-color: var(--acc); width: 1.05em; height: 1.05em; flex: none; }
+  @media (pointer: coarse) { #ctl label { min-height: 44px; } }
+  #steps { display: flex; flex-wrap: wrap; gap: 0.4em; }
+  #steps .btn[aria-current="true"] { border-color: var(--acc); background: var(--acc); color: var(--ink); }
+  #status { min-height: 1.5em; color: var(--acc); }
+  #status small { color: var(--org); font-size: inherit; }
+
+  /* the toolkit is a footer of the CV sheet, so it is on screen in every country. Each button opens its text in a panel that takes the place of the list (the list keeps its scroll position). */
+  .kitbox { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .kitbox[hidden], .kit-pop[hidden] { display: none; }
+  .kit { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.45em; padding: 0.4em 0.6em 0.45em; }
+  .kit-sub { display: flex; flex-wrap: wrap; gap: 0.4em 0.45em; }
+  .kit-sub[hidden] { display: none; }
+  .kit-t .sign { margin-left: 0.5em; color: var(--acc); }
+  .kit-pop { flex: 0 1 auto; min-height: 0; overflow: auto; border-bottom: 1px solid var(--line); padding: 0.65em 0.8em 0.75em; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .kit-pop p { margin: 0; }
+  .kit-pop ul { margin: 0; padding-left: 4ch; }
+  .kit-pop li { margin: 0.2em 0; }
+
+  /* the hint near the character is a button and stays on screen: it blinks and scrolls to the next country */
+  .cue { grid-area: stage; align-self: end; justify-self: center; position: relative; z-index: 2; margin-bottom: 0.2em; white-space: nowrap; pointer-events: auto; cursor: pointer; border: 0; border-radius: 0; text-align: center; text-transform: uppercase; --ls: 0.22em; letter-spacing: var(--ls); font: inherit; font-weight: 500; font-size: 1.05em; line-height: 1.3; color: var(--acc); background: rgba(0, 0, 0, 0.85); padding: 0.3em 0.9em 0.35em; }
+  /* phone: Controls sits on the bottom edge and the Scroll button stands right above it, both at the left so the feet stay free (24px is the height of a small button) */
+  .glass[data-mode="narrow"] .cue { justify-self: start; margin-bottom: calc(24px + 0.75em); font-size: 0.85em; --ls: 0.08em; white-space: nowrap; padding: 0.25em 0.4em 0.3em; }
+  .cue.dim { color: var(--org); }
+  .cue:active { transform: scale(0.97); }
+  /* one arrow on each side of the word. The word carries trailing letter spacing, so the right arrow takes that off its gap. */
+  .cue .arrow { display: inline; letter-spacing: 0; }
+  .cue .arrow:first-child { margin: 0 0.7em 0 0; }
+  .cue .arrow:last-child { margin: 0 0 0 calc(0.7em - var(--ls)); }
+
+  /* at the very end of the scroll: where to go next. Once it has appeared it stays, even when the visitor scrolls back up. */
+  .next { grid-area: stage; align-self: start; justify-self: start; position: relative; z-index: 2; visibility: hidden; pointer-events: auto; }
+  .next.on { visibility: visible; }
+  .next .in { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.5em; background: var(--ink); border: 1px solid var(--acc-line); padding: 0.4em 0.55em 0.45em; opacity: 0; transition: opacity 0.5s var(--ease-out); }
+  .next.on .in { opacity: 1; }
+  .next h2 { flex: none; margin: 0 0.1em 0 0; font: 500 0.8em/1.3 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--acc); }
+  .next .btn { display: inline-flex; align-items: center; text-decoration: none; }
+  .glass[data-mode="narrow"] .next { justify-self: stretch; }
+  /* phone: one row of buttons, the "See next" label sits on the frame line, so the panel stays low and the head stays visible */
+  .glass[data-mode="narrow"] .next .in { flex-wrap: nowrap; justify-content: space-between; padding: 0.6em 0.45em 0.4em; }
+  .glass[data-mode="narrow"] .next h2 { position: absolute; top: -0.65em; left: 0.5em; margin: 0; padding: 0 0.35em; background: var(--ink); }
+  .glass[data-mode="narrow"] .next .btn { font-size: 0.8em; }
+  .glass[data-mode="narrow"] .dev { margin-bottom: 0.4em; }
+  /* phone, CV opened with More: the sheet fills the glass, so the Scroll button and Controls step aside until it is folded again */
+  .glass[data-mode="narrow"][data-more="true"] .cue, .glass[data-mode="narrow"][data-more="true"] .dev { visibility: hidden; pointer-events: none; }
+  /* very narrow phones (about 320px): the See next buttons and the name bar are a little smaller so nothing runs past the glass */
+  @media (max-width: 350px) {
+    .glass[data-mode="narrow"] .next .in { gap: 0.3em; padding-inline: 0.3em; }
+    .glass[data-mode="narrow"] .next .btn { font-size: 0.7em; padding-inline: 0.45em; }
+    .glass[data-mode="narrow"] .card h1 { font-size: 0.9em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass[data-power="on"] .screen { animation: none; }
+    .glass[data-power="off"] .screen { animation: none; visibility: hidden; }
+    .sheet-body, .nav, .power .cap, .next .in { transition: none; }
+  }
+</style>
+
+<div class="tv">
+
+  <div class="set" id="set">
+    <div class="glass" id="glass" data-power="on">
+      <div class="screen">
+        <canvas id="gl" role="img" aria-label="Low-poly character that turns as you scroll and swaps through glitches"></canvas>
+        <div class="fx-glass" aria-hidden="true"></div>
+
+        <div class="ui" id="ui">
+          <div class="stage" id="stage" aria-hidden="true"></div>
+
+          <header class="card" aria-label="Character card">
+            <h1>Andris Ansons</h1>
+            <button class="btn" id="profBtn" type="button" aria-expanded="false" aria-controls="profile">Profile</button>
+            <p class="role">A creative person who speaks fluent AI</p>
+            <dl class="facts">
+              <dt>Born</dt><dd>23 June 2006</dd>
+              <dt>Based</dt><dd>Milan, Italy (from Riga, Latvia)</dd>
+            </dl>
+            <div class="profile" id="profile" hidden>
+              <p>Video, film &amp; photography. Teaching to use AI.</p>
+              <p>A creative person and media producer in Milan. Direct, shoot and edit video, film and photography, and create concepts and marketing content for events, companies and independent clients in Latvia, Denmark and Italy. Use AI every day in the creative process and teach it to others. Second-year BA student in Film and Animation (filmmaking) at NABA Milano.</p>
+            </div>
+          </header>
+
+          <div class="sheet-slot">
+            <main class="sheet" id="sheet" data-open="false" aria-label="CV">
+              <div class="sheet-bar">
+                <h2 id="shTitle">2018 - 2023</h2>
+                <button class="btn sh-more" id="shMore" type="button" aria-expanded="false" aria-controls="sheet">More</button>
+              </div>
+              <div class="sheet-body" id="shBody">
+
+                <section data-ch="cv">
+                  <div data-cc="LV">
+                    <details class="entry">
+                      <summary><span class="t">Freelance Creative &amp; Media Producer</span><span class="d">2018 - present</span></summary>
+                      <p class="org">Self-employed, Latvia, Denmark, Italy</p>
+                      <ul>
+                        <li>Direct, shoot and edit video; design photo, presentation and visual content for events, companies and clients.</li>
+                        <li>Produce fashion editorials, concert photography, short films, and unofficial concept campaigns, 360 tour videos and stadium show visuals for music artists.</li>
+                      </ul>
+                    </details>
+                    <details class="entry">
+                      <summary><span class="t">Hospitality</span><span class="d">Summers 2021 - 2023</span></summary>
+                      <p class="org">Restaurant Riviera, Jurmala Golf Club &amp; Hotel (Latvia)</p>
+                      <ul><li>Waiter and bartender helper in guest-facing roles.</li></ul>
+                    </details>
+                    <details class="entry">
+                      <summary><span class="t">Interests</span></summary>
+                      <p class="txt">Basketball (6 years semi-professional), theatre (5 years), clothing design, DJing, electronic music.</p>
+                    </details>
+                  </div>
+
+                  <div data-cc="DK" hidden>
+                    <details class="entry">
+                      <summary><span class="t">Nyborg Gymnasium</span><span class="d">Aug 2023 - Jul 2026</span></summary>
+                      <p class="org">IB Diploma, final grade 28/45, Denmark</p>
+                      <ul><li>Higher level: English A (Language and Literature), Economics, Films.</li></ul>
+                    </details>
+                    <details class="entry">
+                      <summary><span class="t">Co-founder &amp; Producer</span><span class="d">2023</span></summary>
+                      <p class="org">Versus Games, street football competition, Denmark</p>
+                      <ul><li>Handled production and promotion of the event.</li></ul>
+                    </details>
+                    <div class="entry">
+                      <div class="sum"><span class="t">Tutor</span><span class="d">Jan 2024 - May 2026</span></div>
+                      <p class="org">English and math for kids aged 7-16 (grades 1-8)</p>
+                    </div>
+                    <details class="entry">
+                      <summary><span class="t">Hospitality</span><span class="d">Summers 2024 - 2025</span></summary>
+                      <p class="org">Hotel Konventa Seta, Jurmala Golf Club &amp; Hotel (Latvia)</p>
+                      <ul><li>Porter, then administration trainee in guest-facing roles.</li></ul>
+                    </details>
+                    <details class="entry">
+                      <summary><span class="t">Founder, Film Club</span><span class="d">Sep 2024 - Apr 2026</span></summary>
+                      <p class="org">Nyborg Gymnasium (IB CAS project)</p>
+                      <ul><li>Ran regular sessions on screenwriting, directing, cinematography and editing, and supported members’ own short films.</li></ul>
+                    </details>
+                    <details class="entry">
+                      <summary><span class="t">Media Manager Helper &amp; Chief Videographer</span><span class="d">Feb 2025 - Feb 2026</span></summary>
+                      <p class="org">MUNNY 2026, Model United Nations of Nyborg</p>
+                      <ul><li>Led the video team and delivered daily content during the conference; edited, color graded and sound designed the promo video (MUNNY’s ad until 2027).</li></ul>
+                    </details>
+                    <details class="entry">
+                      <summary><span class="t">Extended Essay</span><span class="d">Apr - Dec 2025</span></summary>
+                      <p class="org">Economics, IB Diploma</p>
+                      <ul><li>Oligopoly and customer loyalty in luxury fashion (Maison Margiela).</li></ul>
+                    </details>
+                  </div>
+
+                  <div data-cc="IT" hidden>
+                    <details class="entry">
+                      <summary><span class="t">Digital Marketing &amp; Content Producer</span><span class="d">Jul - Aug 2026</span></summary>
+                      <p class="org">Villa Oleandra, Lake Como, Italy</p>
+                      <ul>
+                        <li>Handled filming, photography, scripting, post-production and client communication for the villa’s Instagram and TikTok.</li>
+                        <li>Extended a zero-budget production with AI: Claude for marketing strategy, ChatGPT for scripts, Higgsfield for extra people, sound effects and a short AI mini-series.</li>
+                      </ul>
+                    </details>
+                    <details class="entry">
+                      <summary><span class="t">Selected projects</span><span class="d">2026</span></summary>
+                      <ul>
+                        <li>Roadie, entry assignment for NABA.</li>
+                        <li>Editorial photography, Jul and Sep.</li>
+                        <li>Stadium show concept, Oct.</li>
+                        <li>Swamp-converter, Oct.</li>
+                      </ul>
+                    </details>
+                    <details class="entry">
+                      <summary><span class="t">Certificates</span><span class="d">Jun - Sep 2026</span></summary>
+                      <ul>
+                        <li>Inside LVMH, Track 2, Jun 2026.</li>
+                        <li>Higgsfield Academy, Aug 2026: The AI Filmmaking Pipeline.</li>
+                        <li>Claude Academy by Anthropic, Sep 2026: Claude 101, Claude Cowork, AI Fluency.</li>
+                      </ul>
+                    </details>
+                    <p class="grp">Now</p>
+                    <div class="entry">
+                      <div class="sum"><span class="t">NABA Milano</span><span class="d">Oct 2026 - May 2029</span></div>
+                      <p class="org">BA in Film and Animation, second year (filmmaking)</p>
+                    </div>
+                    <div class="entry">
+                      <div class="sum"><span class="t">Creative &amp; Board Member</span><span class="d">Aug 2026 - present</span></div>
+                      <p class="org">POSSUMUS</p>
+                    </div>
+                    <details class="entry">
+                      <summary><span class="t">Co-founder, Creative &amp; Marketing Direction</span><span class="d">Jun 2026 - present</span></summary>
+                      <p class="org">EVAR, Riga and Milan</p>
+                      <ul><li>Curated beauty marketplace: custom Shopify theme, Riga warehouse, carriers, legal policies, supplier partnerships, brand and Instagram.</li></ul>
+                    </details>
+                    <details class="entry">
+                      <summary><span class="t">AI Education Consultant &amp; Course Developer</span><span class="d">Jun 2026 - present</span></summary>
+                      <p class="org">Beauty School Latvia (remote)</p>
+                      <ul>
+                        <li>Built a 6-module AI course (70% practical) with teacher materials, exercises, homework, workbook and AI avatar module.</li>
+                        <li>Train the teachers and update the course from their feedback.</li>
+                      </ul>
+                    </details>
+                  </div>
+                </section>
+
+              </div>
+              <div class="kitbox" id="kit">
+                <div class="kit-pop" id="kitSkills" role="region" aria-label="Skills and tools" hidden>
+                  <ul>
+                    <li>Video &amp; design: DaVinci Resolve, Photoshop, UEFN (Unreal Engine for Fortnite). Basic: Blender, Cinema 4D, CLO3D, Unreal Engine, TouchDesigner.</li>
+                    <li>AI: Claude (including Claude Code and Cowork), ChatGPT, Higgsfield, AI prompt engineering.</li>
+                    <li>Audio &amp; web: Audacity. Basic: FL Studio, Ableton Live, Rekordbox, HTML/CSS, VS Code.</li>
+                  </ul>
+                </div>
+                <div class="kit-pop" id="kitLang" role="region" aria-label="Languages" hidden>
+                  <p>English (fluent), Russian (fluent), Latvian (B2), Italian (learning), Danish (A2), Spanish (A1).</p>
+                </div>
+                <footer class="kit" aria-label="Toolkit">
+                  <button class="btn kit-t" type="button" id="kitBtn" aria-expanded="false" aria-controls="kitSub">Toolkit<span class="sign" aria-hidden="true">+</span></button>
+                  <div class="kit-sub" id="kitSub" hidden>
+                    <button class="btn" type="button" id="kitSkillsBtn" aria-expanded="false" aria-controls="kitSkills">Skills and tools</button>
+                    <button class="btn" type="button" id="kitLangBtn" aria-expanded="false" aria-controls="kitLang">Languages</button>
+                  </div>
+                </footer>
+              </div>
+            </main>
+          </div>
+
+          <button class="cue" id="cue" type="button" aria-label="Scroll down"><span class="arrow" aria-hidden="true">↓</span>Scroll<span class="arrow" aria-hidden="true">↓</span></button>
+
+          <nav class="next" id="next" aria-label="See next">
+            <div class="in">
+              <h2>See next</h2>
+              <a class="btn" href="https://aansonsa.xyz/portfolio/" target="_top">Portfolio</a>
+              <a class="btn" href="https://aansonsa.xyz/contacts/" target="_top">Links and Contacts</a>
+            </div>
+          </nav>
+
+          <div class="dev">
+            <button class="btn" id="ctlBtn" type="button" aria-expanded="false" aria-controls="ctl">Controls</button>
+            <section id="ctl" hidden aria-label="Test controls">
+              <div id="status" aria-live="polite">Loading Latvia 1</div>
+              <nav id="steps" aria-label="Jump to character"></nav>
+              <label for="optHead"><input type="checkbox" id="optHead" checked> Head follows the pointer</label>
+              <label for="optBreath"><input type="checkbox" id="optBreath" checked> Breathing</label>
+              <label for="optProps"><input type="checkbox" id="optProps" checked> Props (ball, tray)</label>
+              <label for="optDream"><input type="checkbox" id="optDream" checked> Dream dust and brush</label>
+              <label for="optGlitch">Glitch <input type="range" id="optGlitch" min="0" max="100" value="50"> <output id="outGlitch" for="optGlitch">50%</output></label>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame" aria-hidden="true"></div>
+    <button class="power" id="pwr" type="button" aria-pressed="false" aria-label="Power"><span class="cap"></span></button>
+  </div>
+</div>
+
+<div id="track" aria-hidden="true"></div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
+import { createBreathing } from './breathe.js';
+import { createProps } from './props.js';
+import { createPhotoPose } from './photo.js';
+import { createCity } from './city.js';
+import { createUiPaint } from './uipaint.js';
+
+const DEG = Math.PI / 180;
+const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const coarse = matchMedia('(pointer: coarse)').matches;
+
+/* ---------- the timeline: points along the scroll, grouped by country ----------
+   base  = the outfit that stays until the next base point
+   flash = a short glitch to another outfit that returns to the base
+   pair  = flash with two people (Italy 1 and Swamp Izzo) in the pose of the original photo */
+const NAMES = { LV: 'Latvia', DK: 'Denmark', IT: 'Italy' };
+const STAGES = { LV: '2018 - 2023', DK: '2023 - 2026', IT: '2026 - now' };      // the CV follows the timeline, one stage per place of the scroll
+const POINTS = [
+  { p: 0.00, type: 'base',  id: 'lv1', prop: 'ball', cc: 'LV', label: 'LV 1 ball', note: 'Outfit 1, basketball' },
+  { type: 'flash', win: [0.04, 0.31], id: 'lv3', prop: 'tray', cc: 'LV', label: 'LV 3 tray', note: 'Outfit 3, tray with wine', ms: 1300 },
+  { type: 'flash', win: [0.04, 0.31], id: 'lv1', prop: 'tray', cc: 'LV', label: 'LV 1 tray', note: 'Outfit 1, tray with wine', ms: 1300 },
+  { p: 0.34, type: 'base',  id: 'dk1', prop: 'ball', cc: 'DK', label: 'DK 1 ball', note: 'Lab coat, basketball' },
+  { p: 0.50, type: 'base',  id: 'dk3', prop: 'none', cc: 'DK', label: 'DK 3',      note: 'Videographer' },
+  { type: 'flash', win: [0.52, 0.65], id: 'dk2', prop: 'none', cc: 'DK', label: 'DK 2', note: 'Graduation cap', ms: 1400 },
+  { p: 0.67, type: 'base',  id: 'it1', prop: 'none', cc: 'IT', label: 'IT 1',      note: 'Sleeveless tee, tattoo' },
+  { type: 'flash', win: [0.70, 0.96], id: 'it2', prop: 'none', cc: 'IT', label: 'IT 2', note: 'Leather jacket, camera', ms: 1400 },
+  { type: 'pair',  win: [0.70, 0.96], id: 'it1', partner: 'sw', prop: 'none', cc: 'IT', label: 'IT 1 + Swamp', note: 'Photo with Swamp Izzo', ms: 2800 },
+];
+// Flashes land at random places inside their window. They are placed again after each one fires,
+// so every pass through a country gets different moments. Nothing sits closer than GAP to another point.
+const GAP = 0.05;
+function placeFlash(pt, avoid) {
+  const [a, b] = pt.win;
+  for (let k = 0; k < 40; k++) {
+    const c = a + Math.random() * (b - a);
+    if (POINTS.every((o) => o === pt || o.p === undefined || Math.abs(o.p - c) >= GAP) && (avoid === undefined || Math.abs(avoid - c) >= GAP)) { pt.p = c; return; }
+  }
+  pt.p = a + Math.random() * (b - a);
+}
+POINTS.forEach((pt) => { if (pt.win) pt.p = undefined; });
+POINTS.forEach((pt) => { if (pt.win) placeFlash(pt); });
+const TURNS = 3;                      // full turns over the whole scroll
+const PALETTE = { LV: { bg: '#0c120f', floor: '#1d2b24' }, DK: { bg: '#130d10', floor: '#2c1d22' }, IT: { bg: '#0b1013', floor: '#1b2631' } };
+const PAIR = { scale: 0.8, fit: 1.05, gapS: 0.20, gapA: 0.16, swampZ: -0.04, andrisZ: 0.04, swampK: 0.96, yawSwamp: 10, yawAndris: -10, rollSwamp: -9, rollAndris: 9, sway: 12 };
+
+/* the stage region of the glass: where the scene is framed. The rest of the glass is covered by the card and the text. */
+const view = { visW: 2, cx: 0, cy: 0 };
+const glass = document.getElementById('glass'), stage = document.getElementById('stage'), ui = document.getElementById('ui'), cardEl = document.querySelector('.card');
+
+/* ---------- renderer, camera, light ---------- */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+scene.add(new THREE.AmbientLight(0xffffff, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(2, 3, 4); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 60);
+
+function checker() {
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.fillStyle = (x + y) % 2 ? '#ffffff' : '#d4d4d4'; g.fillRect(x, y, 1, 1); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const floorMat = new THREE.MeshLambertMaterial({ map: checker(), color: PALETTE.LV.floor });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), floorMat);
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+function blob() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,0.75)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: blob(), transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.004; scene.add(shadow);
+const shadow2 = shadow.clone(); shadow2.visible = false; scene.add(shadow2);
+const city = createCity(THREE);
+scene.add(city.heroDust);                              // sparks around the character, only alive where the brush passes
+const patchRig = (rig) => rig.model.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => city.patchHero(m)); });
+let bgHex = PALETTE.LV.bg;
+
+/* ---------- screen pass: scene -> render target -> one full-screen shader ----------
+   Always on. It does the glitch swap, and the tube itself: slight barrel warp, tape colour split and softness, random scanlines,
+   a hum bar, a pass line, dropouts, film grain, a light grade and a vignette. Everything that moves is driven from the frame loop. */
+let rt = null;
+const U = {
+  tScene: { value: null }, uAmt: { value: 0 }, uFade: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 },
+  uLite: { value: 0 }, uBurst: { value: 0 }, uBar: { value: -1 }, uBarS: { value: 0 }, uHumY: { value: 0.5 }, uDropS: { value: 0 }, uDropY: { value: 0.5 },
+  uDropX: { value: new THREE.Vector2(0, 1) }, uGrain: { value: 0.17 }, uGrainT: { value: 0 }, uScan: { value: 0.20 }, uWarp: { value: 0.055 },
+  tUI: { value: null }, uUiOn: { value: 0 }, uUiWarp: { value: 0.22 }, uUiK: { value: 0.5 },
+  uStroke: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0)) },    // the brush trail: x, y in ndc, strength, age in seconds
+};
+const post = new THREE.ShaderMaterial({
+  uniforms: U,
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `
+    precision highp float; varying vec2 vUv;
+    uniform sampler2D tScene, tUI;
+    uniform float uAmt, uFade, uTime, uPx, uLite, uBurst, uBar, uBarS, uHumY, uDropS, uDropY, uGrain, uGrainT, uScan, uWarp, uUiOn, uUiWarp, uUiK;
+    uniform vec2 uRes, uDropX;
+    uniform vec4 uStroke[16];
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+    float gExA; vec3 gExT;
+    // exclusion colour blend, worked in display space so it reads like the old blend mode
+    vec3 xc(vec3 c){ vec3 d = sqrt(max(c, 0.0)); vec3 e = d + gExT - 2.0 * d * gExT; return mix(c, e * e, gExA); }
+    void main(){
+      vec2 c0 = vUv * 2.0 - 1.0;
+      float asp = uRes.x / uRes.y;
+      // slight barrel warp, then a small zoom so the bent edge never samples outside the picture
+      vec2 cw = c0 * vec2(1.0 + c0.y * c0.y * uWarp, 1.0 + c0.x * c0.x * uWarp * 0.8);
+      vec2 uv0 = cw * 0.5 * (1.0 - uWarp * 1.15) + 0.5;
+      // the card and the text sit on a flatter patch of the glass, so they stay over the invisible buttons they belong to
+      float wu = uWarp * uUiWarp;
+      vec2 cwu = c0 * vec2(1.0 + c0.y * c0.y * wu, 1.0 + c0.x * c0.x * wu * 0.8);
+      vec2 uvU0 = cwu * 0.5 * (1.0 - wu * 1.15) + 0.5;
+      vec2 uv = uv0;
+      float f = floor(uTime * 16.0);
+      // glitch swap: pixelate, band tear
+      float m = smoothstep(0.75, 1.0, uAmt);
+      if (m > 0.0) { vec2 g = uRes / mix(1.0, 26.0, m); uv = (floor(uv * g) + 0.5) / g; }
+      float bands = mix(6.0, 26.0, h(vec2(f, 3.1)));
+      float band = floor(vUv.y * bands);
+      float on = step(1.0 - 0.6 * uAmt, h(vec2(band, f)));
+      uv.x += (h(vec2(band, f + 9.0)) - 0.5) * 0.26 * uAmt * on;
+      // tape: the pass line drags the rows near it sideways, bursts shake every row a little
+      float ypx = vUv.y * uRes.y / uPx;
+      float dpx = ypx - uBar * uRes.y / uPx;
+      float near = exp(-dpx * dpx / (2.0 * 26.0 * 26.0)) * uBarS;
+      float jit = h(vec2(floor(ypx * 0.5), floor(uTime * 30.0))) - 0.5;
+      uv.x += jit * (0.018 * near + 0.011 * uBurst) * (1.0 - uLite);
+      // head-switching noise: the bottom rows of every VHS picture tear sideways
+      float bot = smoothstep(0.075, 0.0, vUv.y) * (1.0 - uLite);
+      uv.x += (h(vec2(floor(ypx * 0.5), floor(uTime * 24.0))) - 0.5) * 0.06 * bot * (0.4 + uBurst);
+      float spG = 0.013 * uAmt * (0.35 + on);
+      float spB = 0.0016 + 0.0024 * dot(c0, c0);
+      float spT = 0.0055 * near + 0.004 * bot;
+      float sp = spG + spB + spT;
+      vec2 px = vec2(uPx * 0.7 / uRes.x, 0.0);
+      // exclusion trail behind the brush: every point the brush passed leaves a patch that widens and fades, banded white and pink, with a crunchy edge
+      gExA = 0.0; gExT = vec3(1.0);
+      float exM = 0.0, exPh = 0.0;
+      for (int i = 0; i < 16; i++) {
+        vec4 st = uStroke[i];
+        if (st.z > 0.01) {
+          float rad = 0.13 + 0.10 * min(st.w, 1.4);
+          float d = length((c0 - st.xy) * vec2(asp, 1.0));
+          float k = st.z * (1.0 - smoothstep(rad * 0.25, rad, d));
+          if (k > exM) { exM = k; exPh = d * 7.0 + st.w * 1.6; }
+        }
+      }
+      if (exM > 0.0) {
+        float nz = h(floor(c0 * vec2(asp, 1.0) * 46.0) + f);
+        gExA = smoothstep(0.07, 0.30, exM - 0.22 * nz);
+        float band = step(0.5, fract(exPh));
+        gExT = mix(vec3(0.97), vec3(0.97, 0.20, 0.82), band);
+      }
+      vec3 sA = xc(texture2D(tScene, uv + vec2(sp, 0.0)).rgb);
+      vec3 sB = xc(texture2D(tScene, uv).rgb);
+      vec3 sC = xc(texture2D(tScene, uv - vec2(sp, 0.0)).rgb);
+      vec3 sP = xc(texture2D(tScene, uv + px).rgb);
+      vec3 sM = xc(texture2D(tScene, uv - px).rgb);
+      vec3 col = vec3(sA.r, sB.g, sC.b);
+      vec3 soft = 0.5 * (sP + sM);
+      float softK = 0.42;
+      // the card and the CV text, inside the tube: same tear, jitter and colour split as the picture, a gentler split and softness so it stays readable
+      if (uUiOn > 0.5) {
+        vec2 uvU = uvU0 + (uv - uv0);
+        float spU = spG + spB * uUiK + spT;
+        vec4 uA = texture2D(tUI, uvU + vec2(spU, 0.0));
+        vec4 uB = texture2D(tUI, uvU);
+        vec4 uC = texture2D(tUI, uvU - vec2(spU, 0.0));
+        vec4 uP = texture2D(tUI, uvU + px);
+        vec4 uM = texture2D(tUI, uvU - px);
+        col = vec3(mix(col.r, uA.r, uA.a), mix(col.g, uB.g, uB.a), mix(col.b, uC.b, uC.a));
+        soft = 0.5 * (mix(sP, uP.rgb, uP.a) + mix(sM, uM.rgb, uM.a));
+        softK = mix(0.42, 0.20, uB.a);
+      }
+      col = mix(col, soft, softK);
+      col *= 1.0 - 0.18 * uAmt * step(0.5, fract(vUv.y * uRes.y * 0.5));
+      col += (h(vUv * uRes + f) - 0.5) * 0.12 * uAmt;
+      col = mix(col, col.gbr * 1.1, on * 0.22 * uAmt);
+      // tape artifacts: a soft hum bar rolling up, a thin bright pass line, short dropouts
+      float hd = abs(fract(vUv.y - uHumY + 0.5) - 0.5);
+      col *= 1.0 + 0.17 * exp(-hd * hd / 0.010) * (1.0 - uLite);
+      col += (h(vUv * uRes + uTime) - 0.5) * 0.16 * bot;
+      col += vec3(0.12, 0.17, 0.23) * exp(-dpx * dpx / (2.0 * 1.6 * 1.6)) * uBarS;
+      float inY = step(abs(ypx - uDropY * uRes.y / uPx), 1.5);
+      float inX = step(uDropX.x, vUv.x) * step(vUv.x, uDropX.y);
+      float dr = inY * inX * uDropS * (0.6 + 0.4 * h(vec2(floor(vUv.x * 90.0), f)));
+      col = mix(col, vec3(0.62, 0.78, 0.95), dr * 0.8);
+      col *= 1.0 - uFade;
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+      #include <colorspace_fragment>
+      vec3 s = gl_FragColor.rgb;
+      // light film grade: a touch more colour, cool shadows, warm highlights, lifted blacks
+      float l = dot(s, vec3(0.299, 0.587, 0.114));
+      s = mix(vec3(l), s, 1.10);
+      s += mix(vec3(-0.012, 0.014, 0.030), vec3(0.030, 0.012, -0.020), smoothstep(0.2, 0.8, l));
+      s = s * 0.965 + 0.03;
+      // vignette
+      s *= mix(0.50, 1.0, smoothstep(1.35, 0.30, length(c0 * vec2(0.95, 1.0))));
+      // scanlines: 3 css px period, wider in a burst, every few rows louder or softer
+      float per = 3.0 * uPx * mix(1.0, 2.0, uBurst);
+      float yy = gl_FragCoord.y / per;
+      float sl = 0.5 - 0.5 * cos(6.2831853 * yy);
+      float rnd = 0.65 + 0.7 * h(vec2(floor(yy * 0.2), floor(uTime * 5.0) * (1.0 - uLite)));
+      s *= 1.0 - (uScan + 0.36 * uBurst) * rnd * (1.0 - sl);
+      // film grain, 24 steps a second, stronger in the darks
+      float n = h(gl_FragCoord.xy * 0.5 + uGrainT * 61.7) - 0.5;
+      float n2 = h(gl_FragCoord.xy + uGrainT * 17.3 + 3.1) - 0.5;
+      s += (vec3(n) + 0.35 * vec3(n2, -n2, n)) * uGrain * (1.1 - 0.6 * l);
+      gl_FragColor = vec4(clamp(s, 0.0, 1.0), 1.0);
+    }`,
+  depthTest: false, depthWrite: false,
+});
+const triGeo = new THREE.BufferGeometry();
+triGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+const postMesh = new THREE.Mesh(triGeo, post); postMesh.frustumCulled = false;
+const postScene = new THREE.Scene(); postScene.add(postMesh);
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+/* the random tape events, in seconds. Each one waits a random time, runs for a random time, then rolls again. */
+const rnd = (a, b) => a + Math.random() * (b - a);
+let transBurst = 0;                                                       // a skin change shakes the rows and widens the scanlines as well
+const fx = { nextBurst: rnd(1.5, 4), burstT: 0, burstDur: 1, bar: -1, barV: 0, barS: 0, nextBar: rnd(1, 3), hum: rnd(0, 1), dropT: 0, nextDrop: rnd(0.5, 2), scanPhase: rnd(0, 6) };
+function fxUpdate(dt, t) {
+  const lite = reduceMQ.matches || matchMedia('(prefers-contrast: more)').matches;
+  U.uLite.value = lite ? 1 : 0;
+  U.uGrainT.value = lite ? 0 : Math.floor(t * 24);
+  U.uScan.value = 0.20 + (lite ? 0 : 0.08 * Math.sin(t * 0.37 + fx.scanPhase) * Math.sin(t * 0.91));
+  if (lite) { U.uBurst.value = 0; U.uBarS.value = 0; U.uDropS.value = 0; return; }
+  // a burst: scanlines widen and darken, rows shake, for a quarter to three quarters of a second
+  fx.nextBurst -= dt;
+  if (fx.nextBurst <= 0 && fx.burstT <= 0) { fx.burstDur = rnd(0.3, 0.8); fx.burstT = fx.burstDur; fx.nextBurst = rnd(1.4, 4.2); }
+  let burst = 0;
+  if (fx.burstT > 0) { fx.burstT -= dt; burst = Math.pow(Math.sin(Math.PI * (1 - Math.max(0, fx.burstT) / fx.burstDur)), 0.8); }
+  U.uBurst.value = Math.max(burst, transBurst);
+  // a pass line: one thin line that drags down the picture at a random speed
+  fx.nextBar -= dt;
+  if (fx.bar < 0 && fx.nextBar <= 0) { fx.bar = 1.04; fx.barV = rnd(0.18, 0.9); fx.barS = rnd(0.6, 1); fx.nextBar = rnd(0.8, 3.6); }
+  if (fx.bar >= 0) { fx.bar -= fx.barV * dt; if (fx.bar < -0.05) { fx.bar = -1; fx.barS = 0; } }
+  U.uBar.value = fx.bar; U.uBarS.value = fx.bar >= 0 ? fx.barS : 0;
+  // the hum bar rolls slowly upward
+  fx.hum = (fx.hum - dt * 0.045 + 1) % 1; U.uHumY.value = fx.hum;
+  // a dropout: a short bright streak on one row, for two to four frames
+  fx.nextDrop -= dt; fx.dropT -= dt;
+  if (fx.nextDrop <= 0) { fx.dropT = rnd(0.04, 0.16); fx.nextDrop = rnd(0.25, 1.8); U.uDropY.value = rnd(0.05, 0.95); const x0 = rnd(0, 0.7); U.uDropX.value.set(x0, x0 + rnd(0.1, 0.5)); U.uDropS.value = rnd(0.6, 1); }
+  if (fx.dropT <= 0) U.uDropS.value = 0;
+}
+
+/* The scene is framed for the stage region only. The camera thinks its whole picture is that region (aspect, layout),
+   and setViewOffset slides that picture to the right place inside the glass, so the sky and the ground keep going under the card. */
+/* Layout boxes, not getBoundingClientRect: the screen scales during the power-on collapse, and a transformed box would frame the scene wrong. */
+function boxIn(el, root) {
+  let x = 0, y = 0, n = el;
+  while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+/* wide: the role and the facts stay on the card. phone: the card is only the name, and they move into the panel the Profile button opens. */
+function placeCardInfo(narrow) {
+  const role = cardEl.querySelector('.role'), facts = cardEl.querySelector('.facts'), prof = cardEl.querySelector('.profile');
+  if (narrow) { prof.prepend(facts); prof.prepend(role); }
+  else { cardEl.insertBefore(role, prof); cardEl.insertBefore(facts, prof); }
+}
+function resize() {
+  if (glass.clientWidth < 2 || glass.clientHeight < 2) return;
+  const W = glass.clientWidth, H = glass.clientHeight;
+  const uiW = ui.clientWidth, uiH = ui.clientHeight;
+  const colW = Math.round(Math.min(520, Math.max(300, uiW * 0.38)));
+  const mode = uiW >= 560 && (uiW - colW - 28) >= uiH * 0.55 ? 'wide' : 'narrow';
+  const flipped = glass.dataset.mode !== mode;
+  glass.style.setProperty('--col-w', colW + 'px');
+  if (flipped) { glass.dataset.mode = mode; placeCardInfo(mode === 'narrow'); }
+  glass.style.setProperty('--room-h', Math.max(120, uiH - 3 * 12 - cardEl.offsetHeight) + 'px');
+  if (flipped) sheetFit(true);
+  const sb = boxIn(stage, glass);
+  const rx = sb.x, ry = sb.y, rw = Math.max(2, sb.w), rh = Math.max(2, sb.h);
+  view.cx = rx + rw / 2; view.cy = ry + rh / 2;
+  renderer.setSize(W, H, false);
+  camera.aspect = rw / rh;
+  const visH = Math.max(2.15, 1.3 / camera.aspect);
+  view.visW = visH * camera.aspect;
+  const d = (visH / 2) / Math.tan(camera.fov * DEG / 2);
+  const sh = Math.min(0.36, Math.max(0, visH - 2.15) * 0.5 + (camera.aspect < 0.7 ? 0.1 : 0) + (mode === 'narrow' ? 0.18 : 0));
+  camera.position.set(0, 0.92 - sh, d); camera.lookAt(0, 0.9 - sh, 0);
+  camera.setViewOffset(rw, rh, -rx, -ry, W, H);
+  camera.updateProjectionMatrix();
+  city.layout(camera, W, H, rx, ry, rw, rh);
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (rt) rt.dispose();
+  rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: true, samples: coarse ? 2 : 4 });
+  U.uRes.value.set(size.x, size.y); U.uPx.value = renderer.getPixelRatio(); city.setRes(size.x, size.y, W, H);
+  fitCtl();
+}
+let rszRaf = 0;
+const ro = new ResizeObserver(() => { cancelAnimationFrame(rszRaf); rszRaf = requestAnimationFrame(resize); });
+ro.observe(glass); ro.observe(stage); ro.observe(ui);
+
+/* ---------- loading and preparing a model ---------- */
+const loader = new GLTFLoader();
+const cache = new Map();            // id -> Promise<rig>
+const rigs = {};                    // id -> rig, once loaded
+const statusEl = document.getElementById('status');
+const ctlBtn = document.getElementById('ctlBtn'), ctl = document.getElementById('ctl');
+/* the tray opens upward from its button: keep it inside the glass (layout px, so the power-on scale does not matter) */
+function fitCtl() {
+  const d = boxIn(ctlBtn, glass);
+  ctl.style.maxWidth = Math.max(160, glass.clientWidth - d.x - 12) + 'px';
+  ctl.style.maxHeight = 'min(70cqh, ' + Math.max(120, d.y - 12 - 6) + 'px)';
+}
+function openCtl(on) { ctl.hidden = !on; ctlBtn.setAttribute('aria-expanded', String(on)); if (on) fitCtl(); }
+function setStatus(a, b) { statusEl.innerHTML = a + (b ? ' <small>' + b + '</small>' : ''); }
+function fail(a, b) { setStatus(a, b); openCtl(true); }
+
+// Artifacts do not serve .glb files, so each model ships as base64 text beside the page and is decoded here.
+async function fetchGlb(id) {
+  const r = await fetch('models/' + id + '.glb.txt');
+  if (!r.ok) throw new Error('model ' + id + ' answered ' + r.status);
+  const bin = atob((await r.text()).trim()); const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8.buffer;
+}
+function build(id) {
+  if (cache.has(id)) return cache.get(id);
+  const p = fetchGlb(id).then((buf) => new Promise((resolve, reject) => {
+    loader.parse(buf, '', (gltf) => {
+      const model = gltf.scene;
+      model.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) o.frustumCulled = false; });
+      const pivot = new THREE.Group(); pivot.add(model);
+      model.updateMatrixWorld(true);
+      let bb = new THREE.Box3().setFromObject(model);
+      model.scale.setScalar(1.7 / (bb.max.y - bb.min.y)); model.updateMatrixWorld(true);
+      bb = new THREE.Box3().setFromObject(model); const c = bb.getCenter(new THREE.Vector3());
+      model.position.set(-c.x, -bb.min.y, -c.z); model.updateMatrixWorld(true);
+      pivot.visible = false; scene.add(pivot);
+      const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+      const rig = {
+        id, pivot, model, bones,
+        breath: createBreathing(model),
+        props: createProps(THREE, model),
+        photo: createPhotoPose(THREE, model),
+        neckRest: bones.neck.quaternion.clone(), headRest: bones.Head.quaternion.clone(),
+      };
+      patchRig(rig); rigs[id] = rig; resolve(rig);
+    }, reject);
+  }));
+  cache.set(id, p); return p;
+}
+
+/* ---------- look-at: Head 60 percent, neck 40 percent, axes in character space ---------- */
+const AY = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), qd = new THREE.Quaternion(), qe = new THREE.Quaternion();
+function chain(root, obj, out, q) { root.getWorldQuaternion(q).invert(); obj.getWorldQuaternion(out); out.premultiply(q); return out; }
+function look(rig, yawDeg, pitchDeg, rollDeg) {
+  const { model, bones } = rig;
+  for (const [b, rest, k] of [[bones.neck, rig.neckRest, 0.4], [bones.Head, rig.headRest, 0.6]]) {
+    model.updateMatrixWorld(true);
+    chain(model, b.parent, qa, qb);
+    qc.setFromAxisAngle(AY, yawDeg * k * DEG); qd.setFromAxisAngle(AX, pitchDeg * k * DEG); qc.multiply(qd);
+    if (rollDeg) { qd.setFromAxisAngle(AZ, rollDeg * k * DEG); qc.multiply(qd); }
+    qe.copy(qa).invert().multiply(qc).multiply(qa);
+    b.quaternion.copy(qe).multiply(rest);
+  }
+}
+
+/* ---------- state ---------- */
+const opt = { head: true, breath: true, props: true, glitch: 0.5 };
+let optDream = true;
+let actors = [];                      // what is on screen: [{ rig, role }]
+let shown = null;                     // the scene on screen
+let trans = null;                     // the glitch that is swapping scenes
+let flash = null;                     // { i, until } while a flash or the photo is the wanted scene
+let pendingFlash = null, prevP = null, booting = false, glitchOverride = null, landed = false;
+let rot = 0, sway = 0, lookYaw = 0, lookPitch = 0, powered = true, cueFlip = 0, rotOverride = null, flashHold = false;     // the last two are test hooks
+const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+const stepsEl = document.getElementById('steps');
+
+const sceneOf = (pt) => ({ kind: pt.type === 'pair' ? 'pair' : 'single', id: pt.id, partner: pt.partner || null, prop: pt.prop, cc: pt.cc, point: pt });
+const sameScene = (a, b) => a && b && a.kind === b.kind && a.id === b.id && a.partner === b.partner && a.prop === b.prop;
+const bases = POINTS.map((pt, i) => [pt, i]).filter(([pt]) => pt.type === 'base');
+const baseAt = (p) => { let b = bases[0]; for (const x of bases) if (x[0].p <= p + 1e-6) b = x; return b[1]; };
+const pointAt = () => (shown ? Math.max(0, POINTS.indexOf(shown.point)) : 0);
+
+POINTS.forEach((pt, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = pt.label; b.dataset.i = i;
+  b.addEventListener('click', () => scrollToPoint(i)); stepsEl.appendChild(b);
+});
+let lastK = -1;
+function paintSteps(k) {
+  [...stepsEl.children].forEach((b, i) => b.setAttribute('aria-current', i === k ? 'true' : 'false'));
+  lastK = k;
+}
+const scrollMax = () => document.documentElement.scrollHeight - innerHeight;
+const progress = () => Math.min(1, Math.max(0, scrollMax() > 0 ? scrollY / scrollMax() : 0));
+function scrollToPoint(i) {
+  i = Math.max(0, Math.min(POINTS.length - 1, i)); const pt = POINTS[i];
+  if (pt.type === 'base') { scrollTo({ top: scrollMax() * (pt.p + 0.006), behavior: 'auto' }); return; }
+  const at = pt.p + 0.006; scrollTo({ top: scrollMax() * at, behavior: 'auto' });
+  pendingFlash = i; landed = true; }                  // a step button asks for its flash directly, whichever way the jump goes
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !profileEl.hidden) { setProfile(false); profBtn.focus(); return; }
+  if (e.key === 'Escape' && kitOpen()) { const [b] = kitOpen(); setKit(null); b.focus(); return; }
+  if (e.key === 'Escape' && kitBarOpen() && !kitEl.hidden) { setKitBar(false); kitBtn.focus(); return; }
+  if (e.target.closest && e.target.closest('input')) return;
+  const k = pointAt();
+  if (e.key === 'ArrowRight') { scrollToPoint(k + 1); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { scrollToPoint(k - 1); e.preventDefault(); }
+});
+ctlBtn.addEventListener('click', () => openCtl(ctl.hidden));
+document.getElementById('optHead').addEventListener('change', (e) => { opt.head = e.target.checked; });
+document.getElementById('optBreath').addEventListener('change', (e) => { opt.breath = e.target.checked; if (!opt.breath) actors.forEach((a) => a.rig.breath.dispose()); });
+document.getElementById('optProps').addEventListener('change', (e) => { opt.props = e.target.checked; if (shown && shown.kind === 'single') actors[0].rig.props.set(opt.props ? shown.prop : 'none'); });
+document.getElementById('optDream').addEventListener('change', (e) => { optDream = e.target.checked; city.setDream(optDream); });
+document.getElementById('optGlitch').addEventListener('input', (e) => { opt.glitch = e.target.value / 100; document.getElementById('outGlitch').textContent = e.target.value + '%'; });
+/* the head turns toward the pointer, measured from the character (the middle of the stage), in glass units */
+const brush = { u: 0.5, v: 0.5, sp: 0, lx: -1, ly: -1 };
+addEventListener('pointermove', (e) => {
+  const r = glass.getBoundingClientRect();
+  brush.u = (e.clientX - r.left) / r.width; brush.v = (e.clientY - r.top) / r.height;
+  if (brush.lx >= 0) brush.sp = Math.min(1, brush.sp + Math.hypot(e.clientX - brush.lx, e.clientY - brush.ly) * 0.02);
+  brush.lx = e.clientX; brush.ly = e.clientY;
+  pointer.tx = Math.max(-1, Math.min(1, (e.clientX - (r.left + view.cx)) / (r.width / 2)));
+  pointer.ty = Math.max(-1, Math.min(1, -((e.clientY - (r.top + view.cy)) / (r.height / 2))));
+});
+document.documentElement.addEventListener('pointerleave', () => { pointer.tx = 0; pointer.ty = 0; brush.lx = -1; brush.sp = 0; });
+
+/* ---------- the card and the CV sheet ---------- */
+const profBtn = document.getElementById('profBtn'), profileEl = document.getElementById('profile');
+function setProfile(on) { profileEl.hidden = !on; profBtn.setAttribute('aria-expanded', String(on)); }
+profBtn.addEventListener('click', () => setProfile(profileEl.hidden));
+
+const devEl = document.querySelector('.dev'), cueEl = document.getElementById('cue'), nextEl = document.getElementById('next'), kitEl = document.getElementById('kit');
+const sheet = document.getElementById('sheet'), shBody = document.getElementById('shBody'), shTitle = document.getElementById('shTitle'), shMore = document.getElementById('shMore');
+const chanEls = {}; shBody.querySelectorAll(':scope > section[data-ch]').forEach((s) => { chanEls[s.dataset.ch] = s; });
+const countryEls = {}; chanEls.cv.querySelectorAll(':scope > div[data-cc]').forEach((d) => { countryEls[d.dataset.cc] = d; });
+const keyEls = [...document.querySelectorAll('.nav')];
+let channel = 'cv', cvCc = 'LV', swapT = 0;
+
+/* wide: open the entries in order while the text still fits, so the column never has to scroll by default. narrow: all closed. */
+function sheetFit(force) {
+  const wide = glass.dataset.mode === 'wide';
+  const host = channel === 'cv' ? countryEls[cvCc] : chanEls[channel];
+  const ents = [...host.querySelectorAll('details')];
+  if (!wide) { if (force) ents.forEach((d) => { d.open = false; }); return; }
+  ents.forEach((d) => { d.open = false; });
+  for (const d of ents) { d.open = true; if (shBody.scrollHeight > shBody.clientHeight + 1) { d.open = false; break; } }
+}
+function renderSheet() {
+  shTitle.textContent = channel === 'cv' ? STAGES[cvCc] : channel === 'contacts' ? 'Contacts' : 'Links';
+  for (const el of [sheet, cardEl, devEl, cueEl, nextEl]) el.dataset.stage = cvCc;
+  kitEl.hidden = channel !== 'cv'; if (kitEl.hidden) setKit(null);
+  for (const k in chanEls) chanEls[k].hidden = k !== channel;
+  for (const k in countryEls) countryEls[k].hidden = k !== cvCc;
+  shBody.scrollTop = 0; sheetFit(false);
+}
+function swapSheet() {
+  clearTimeout(swapT);
+  if (reduceMQ.matches || !powered) { renderSheet(); return; }
+  shBody.classList.add('out');
+  swapT = setTimeout(() => { renderSheet(); shBody.classList.remove('out'); }, 120);
+}
+function setChannel(ch) {
+  if (ch === channel) return;
+  channel = ch; keyEls.forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.ch === ch)));
+  swapSheet();
+}
+keyEls.forEach((k) => k.addEventListener('click', () => setChannel(k.dataset.ch)));
+/* the toolkit footer: one panel at a time, closed by the same button, by Escape or by a press anywhere else */
+const kitPairs = [[document.getElementById('kitSkillsBtn'), document.getElementById('kitSkills')], [document.getElementById('kitLangBtn'), document.getElementById('kitLang')]];
+function setKit(open) { kitPairs.forEach(([b, pop]) => { const on = b === open; b.setAttribute('aria-expanded', String(on)); pop.hidden = !on; }); }
+const kitOpen = () => kitPairs.find(([b]) => b.getAttribute('aria-expanded') === 'true');
+kitPairs.forEach(([b]) => b.addEventListener('click', () => setKit(b.getAttribute('aria-expanded') === 'true' ? null : b)));
+/* the Toolkit bar is always there; it opens to the two buttons, and folding it closes any panel too */
+const kitBtn = document.getElementById('kitBtn'), kitSub = document.getElementById('kitSub'), kitSign = kitBtn.querySelector('.sign');
+const kitBarOpen = () => !kitSub.hidden;
+function setKitBar(on) { kitBtn.setAttribute('aria-expanded', String(on)); kitSub.hidden = !on; kitSign.textContent = on ? '-' : '+'; if (!on) setKit(null); }
+kitBtn.addEventListener('click', () => setKitBar(!kitBarOpen()));
+addEventListener('pointerdown', (e) => { if (!kitEl.contains(e.target)) setKit(null); });
+/* Scroll down: a button that scrolls on to the next country (or to the very end after the last one) */
+const END_P = 0.985;
+cueEl.addEventListener('click', () => {
+  const p = progress(); if (p >= END_P) return;
+  const nxt = bases.find(([pt]) => pt.p > p + 0.012);
+  scrollTo({ top: scrollMax() * (nxt ? nxt[0].p + 0.006 : 1), behavior: reduceMQ.matches ? 'auto' : 'smooth' });
+});
+shMore.addEventListener('click', () => {
+  const on = sheet.dataset.open !== 'true'; sheet.dataset.open = String(on); shMore.setAttribute('aria-expanded', String(on)); shMore.textContent = on ? 'Less' : 'More';
+  glass.dataset.more = String(on); if (on) openCtl(false);
+  const host = channel === 'cv' ? countryEls[cvCc] : chanEls[channel];
+  host.querySelectorAll('details').forEach((d) => { d.open = on; });
+});
+const copyBtn = document.getElementById('copyMail'), copyNote = document.getElementById('copyNote');
+if (copyBtn) copyBtn.addEventListener('click', async () => {
+  const txt = document.getElementById('mailTxt').textContent;
+  try { await navigator.clipboard.writeText(txt); copyNote.textContent = 'Copied'; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents(document.getElementById('mailTxt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copyNote.textContent = 'Selected, press copy'; }
+  setTimeout(() => { copyNote.textContent = ''; }, 1600);
+});
+
+/* ---------- the card and the CV inside the tube ----------
+   Their HTML stays where it is, invisible, so clicks, focus and screen readers keep working. A painter copies how it looks into a canvas,
+   and the screen shader lays that canvas over the picture before the tape effects, so VHS, scanlines, grain and glitch hit the text too.
+   The sheet is listed first so the card (and its profile popup) paints over it, as it does on the page. */
+/* the exclusion trail: while the brush moves it drops a point every few pixels, each point widens and fades over about a second.
+   The shader reads the newest 16 and inverts the world around them (text on the tube is not touched). */
+const exK = { v: 1 };                                                    // strength of the trail (0 turns it off)
+const TRAIL_N = 16, trail = Array.from({ length: TRAIL_N }, () => ({ x: 0, y: 0, s: 0, age: 9 }));
+let trailHead = 0, trailLx = 9, trailLy = 9;
+function trailStep(dt) {
+  if (optDream && brush.sp > 0.03) {
+    const x = brush.u * 2 - 1, y = 1 - brush.v * 2, asp = U.uRes.value.x / Math.max(1, U.uRes.value.y);
+    if (Math.hypot((x - trailLx) * asp, y - trailLy) > 0.05) {
+      const t = trail[trailHead]; trailHead = (trailHead + 1) % TRAIL_N;
+      t.x = x; t.y = y; t.s = Math.min(1, 0.6 + brush.sp * 0.6); t.age = 0; trailLx = x; trailLy = y;
+    }
+  }
+  for (let i = 0; i < TRAIL_N; i++) {
+    const t = trail[i]; t.age += dt;
+    const k = t.age > 3 ? 0 : t.s * Math.exp(-t.age * 1.0) * exK.v;
+    U.uStroke.value[i].set(t.x, t.y, k, t.age);
+  }
+}
+const screenEl = document.querySelector('.screen');
+const highContrast = matchMedia('(prefers-contrast: more)');
+U.tUI.value = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); U.tUI.value.needsUpdate = true;
+let uiTex = null, uiKey = '', painter = null;
+function uiPainted(cv) {
+  if (highContrast.matches) return;
+  const key = cv.width + 'x' + cv.height;
+  if (!uiTex || key !== uiKey) {
+    if (uiTex) uiTex.dispose();
+    uiTex = new THREE.CanvasTexture(cv); uiTex.colorSpace = THREE.SRGBColorSpace; uiTex.generateMipmaps = false;
+    uiTex.minFilter = uiTex.magFilter = THREE.LinearFilter; uiKey = key; U.tUI.value = uiTex;
+  }
+  uiTex.needsUpdate = true;
+  if (!glass.classList.contains('painted')) { glass.classList.add('painted'); U.uUiOn.value = 1; }
+}
+function syncPainter() {
+  if (highContrast.matches) { glass.classList.remove('painted'); U.uUiOn.value = 0; return; }       // people who ask for more contrast get the plain HTML
+  if (!painter) painter = createUiPaint({ root: screenEl, blocks: [sheet, cueEl, devEl, nextEl, cardEl], onPaint: uiPainted });
+  else painter.request();
+}
+highContrast.addEventListener('change', syncPainter);
+syncPainter();
+
+/* power: a latching switch. Pressed in is on. Off skips all rendering. The button goes in as the screen switches on at load. */
+const pwr = document.getElementById('pwr');
+function setPower(on) {
+  powered = on; glass.dataset.power = on ? 'on' : 'off'; pwr.setAttribute('aria-pressed', String(on));
+  if (on) resize();
+}
+pwr.addEventListener('click', () => setPower(!powered));
+if (reduceMQ.matches) pwr.setAttribute('aria-pressed', 'true'); else setTimeout(() => pwr.setAttribute('aria-pressed', 'true'), 160);
+
+function palette(key) {
+  const p = PALETTE[key]; floorMat.color.set(p.floor);
+  bgHex = p.bg; city.setMood(key, p.bg);               // every country has its own street, sky and fog; the street itself is the floor under his feet
+  floor.visible = false; shadow.material.opacity = 0.8;
+}
+function resetRig(rig) { rig.props.set('none'); rig.photo.clear(); rig.pivot.visible = false; rig.pivot.position.set(0, 0, 0); rig.pivot.scale.setScalar(1); }
+
+/* ---------- scenes and skin changes ----------
+   A scene is the outfit (or the pair) plus the street around it. placeScene() poses the rigs of a scene, frameScene() sets the street, light, shadows and status line.
+   A change of skin is a time-driven dissolve on the character himself: a front sweeps down the body, the cells on its far side decay (vertices shake, colours invert on the seam)
+   and the next skin is made of the cells on its near side. It runs both ways of the scroll, because it only compares the wanted scene with the shown one. */
+const pairK = () => Math.min(1, view.visW * 0.92 / PAIR.fit);
+function frameScene(sc) {
+  shadow2.visible = false; shadow.scale.setScalar(1); shadow.position.x = 0;
+  palette(sc.cc);
+  if (sc.kind === 'pair') {
+    const k = pairK(), psc = PAIR.scale * k;
+    shadow.scale.set(0.85 * k, 1, 0.85 * k); shadow.position.x = -PAIR.gapS * psc; shadow2.visible = true; shadow2.scale.set(0.85 * k, 1, 0.85 * k); shadow2.position.x = PAIR.gapA * psc;
+  }
+  setStatus(NAMES[sc.cc], sc.point.note);
+}
+function placeScene(sc, keep) {
+  for (const id in rigs) if (!keep.has(rigs[id])) resetRig(rigs[id]);
+  if (sc.kind === 'single') {
+    const rig = rigs[sc.id]; rig.pivot.visible = true; rig.props.set(opt.props ? sc.prop : 'none'); patchRig(rig);
+    return [{ rig, role: 'single' }];
+  }
+  const sw = rigs[sc.partner], an = rigs[sc.id];
+  const psc = PAIR.scale * pairK();
+  for (const [rig, role] of [[sw, 'swamp'], [an, 'andris']]) {
+    rig.breath.dispose(); rig.photo.apply(role === 'swamp' ? 'swamp' : 'andris'); patchRig(rig);
+    rig.pivot.visible = true;
+    const sgn = role === 'swamp' ? -1 : 1;
+    rig.pivot.scale.setScalar(psc * (role === 'swamp' ? PAIR.swampK : 1));
+    rig.pivot.position.set(sgn * (role === 'swamp' ? PAIR.gapS : PAIR.gapA) * psc, 0, role === 'swamp' ? PAIR.swampZ : PAIR.andrisZ);
+    rig.pivot.rotation.y = (role === 'swamp' ? PAIR.yawSwamp : PAIR.yawAndris) * DEG;
+  }
+  return [{ rig: sw, role: 'swamp' }, { rig: an, role: 'andris' }];
+}
+function show(sc) {                                   // the plain swap: first load, reduced motion, a prop in the hand
+  actors = placeScene(sc, new Set()); shown = sc; frameScene(sc);
+}
+const disOf = (rig) => { const a = []; rig.model.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { const d = m.userData.dis; if (d && !a.includes(d)) a.push(d); }); }); return a; };
+function setDis(rig, on, k, v) { for (const d of disOf(rig)) { d.on.value = on; d.k.value = k; d.v.value = v; } }
+const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+
+/* how a change goes:
+   cross  two different skins: both are on the stage while the front sweeps, so he turns into the next one in place
+   seq    the same rig comes back in another look (or in the photo pair): it decays first, then the next look is built
+   prop   only the thing in the hand changes: the tape glitch alone, the swap sits at its peak
+   fade   reduced motion: through black */
+let transFreeze = null;                               // test hook: hold the dissolve at this point (0..1)
+function startTrans(sc) {
+  const ids = [sc.id]; if (sc.partner) ids.push(sc.partner);
+  const propOnly = shown && shown.kind === 'single' && sc.kind === 'single' && shown.id === sc.id;
+  const mode = reduceMQ.matches ? 'fade' : propOnly ? 'prop' : 'cross';
+  const g = { sc, mode, seq: false, dur: mode === 'fade' ? 260 : mode === 'prop' ? 640 : sc.kind === 'pair' ? 1500 : 1050, t0: 0, begun: false, ready: false, swapped: false, mid: false, out: actors.slice(), inn: [], strokeAt: 0 };
+  trans = g; Promise.all(ids.map(build)).then(() => { g.ready = true; }).catch((e) => { fail('Could not load a model', String(e && e.message || e)); trans = null; flash = null; });
+}
+function beginTrans(g, nowMs) {
+  g.begun = true; g.t0 = nowMs;
+  if (flash && g.sc.point === POINTS[flash.i]) flash.until = nowMs + g.dur * (g.mode === 'cross' ? 0.75 : 0.45) + g.sc.point.ms;
+  if (g.mode !== 'cross') return;
+  const into = new Set([g.sc.id, g.sc.partner].filter(Boolean));
+  g.seq = g.out.some((a) => into.has(a.rig.id));
+  g.out.forEach((a) => setDis(a.rig, 1, 1, 0));
+  if (g.seq) return;
+  g.inn = placeScene(g.sc, new Set(g.out.map((a) => a.rig))); shown = g.sc;
+  g.inn.forEach((a) => setDis(a.rig, 1, -1, 0));
+  actors = g.out.concat(g.inn);
+}
+function stepTrans(g, nowMs) {                        // returns the glitch level for the screen shader
+  let u = transFreeze !== null ? transFreeze : (nowMs - g.t0) / g.dur; u = Math.min(1, Math.max(0, u));
+  if (g.mode === 'fade' || g.mode === 'prop') {
+    if (!g.swapped && u >= 0.45) { g.swapped = true; show(g.sc); }
+  } else if (g.seq) {
+    if (!g.swapped) {
+      if (u >= 0.5) { g.out.forEach((a) => setDis(a.rig, 0, 1, 0)); g.swapped = true; show(g.sc); g.inn = actors.slice(); g.inn.forEach((a) => setDis(a.rig, 1, -1, 0)); }
+      else g.out.forEach((a) => setDis(a.rig, 1, 1, smooth(u / 0.5)));
+    }
+    if (g.swapped) g.inn.forEach((a) => setDis(a.rig, 1, -1, smooth((u - 0.5) / 0.5)));
+  } else {
+    const s = smooth(u);
+    g.out.forEach((a) => setDis(a.rig, 1, 1, s)); g.inn.forEach((a) => setDis(a.rig, 1, -1, s));
+    if (!g.mid && u >= 0.5) { g.mid = true; frameScene(g.sc); }
+  }
+  if (g.mode === 'cross' && nowMs > g.strokeAt) { g.strokeAt = nowMs + 70; sweepStroke(u); }
+  if (u >= 1 && transFreeze === null) endTrans(g);
+  return envelope(u);
+}
+function endTrans(g) {
+  if (g.mode === 'cross') {
+    if (!g.seq) { g.out.forEach((a) => { if (!g.inn.some((b) => b.rig === a.rig)) resetRig(a.rig); setDis(a.rig, 0, 1, 0); }); actors = g.inn; }
+    actors.forEach((a) => setDis(a.rig, 0, 1, 0));
+  }
+  trans = null;
+}
+const envelope = (t) => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 1.1);
+/* the front of the dissolve also drops patches of the exclusion trail down the body, so the street inverts around him while he changes */
+const sweepV = new THREE.Vector3();
+function sweepStroke(u) {
+  if (!optDream) return;
+  const f = smooth(u), y = 1.55 - f * 1.35;
+  sweepV.set((Math.random() - 0.5) * 0.28, y, 0).project(camera);
+  const t = trail[trailHead]; trailHead = (trailHead + 1) % TRAIL_N;
+  t.x = sweepV.x; t.y = sweepV.y; t.s = 0.75; t.age = 0;
+}
+
+/* ---------- frame ---------- */
+const clock = new THREE.Clock(); let prev = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const t = clock.getElapsedTime(), dt = Math.min(0.1, t - prev); prev = t; const nowMs = performance.now();
+  if (!powered) return;
+  const p = progress();
+  const rotGap = p * TURNS * Math.PI * 2 - rot;
+  rot += rotGap * (1 - Math.exp(-dt * 7));
+  if (rotOverride !== null) rot = rotOverride;
+  // the photo pair does not turn round with the page: it leans into the scroll a little and settles back, so it never stands frozen while the page moves
+  sway += ((reduceMQ.matches ? 0 : Math.max(-PAIR.sway, Math.min(PAIR.sway, rotGap * 16))) - sway) * (1 - Math.exp(-dt * 6));
+
+  // the CV text follows the country the scroll is in
+  const ccNow = POINTS[baseAt(p)].cc;
+  if (ccNow !== cvCc) { cvCc = ccNow; if (channel === 'cv') swapSheet(); else for (const el of [sheet, cardEl, devEl, cueEl, nextEl]) el.dataset.stage = cvCc; }
+  // the Scroll down button stays on screen and blinks (two steps, not a CSS animation, so the tube is repainted only when it flips); at the very end it rests
+  const atEnd = p >= END_P;
+  if (atEnd !== (cueEl.getAttribute('aria-disabled') === 'true')) { cueEl.setAttribute('aria-disabled', String(atEnd)); if (atEnd) cueEl.classList.remove('dim'); }
+  if (!atEnd && !reduceMQ.matches && t > cueFlip) { cueFlip = t + 0.65; cueEl.classList.toggle('dim'); }
+  // See next appears when the scroll reaches the end, and stays
+  if (atEnd && !nextEl.classList.contains('on')) nextEl.classList.add('on');
+
+  // points: a flash fires when the scroll crosses it; a big jump only fires the point it lands on
+  if (shown && prevP !== null && !landed) {
+    const jump = Math.abs(p - prevP) > 0.06;
+    POINTS.forEach((pt, i) => {
+      if (pt.type === 'base') return;
+      const crossed = (prevP < pt.p && p >= pt.p) || (prevP >= pt.p && p < pt.p);
+      if (crossed && (!jump || (p >= pt.p && p - pt.p < 0.012))) pendingFlash = i;
+    });
+  }
+  prevP = p; landed = false;
+  paintSteps(pointAt());
+
+  if (!shown && !booting) { booting = true; build(POINTS[0].id).then(() => { show(sceneOf(POINTS[0])); }).catch((e) => fail('Could not load the first model', String(e && e.message || e))); }
+
+  if (shown && !trans) {
+    if (!flash && pendingFlash !== null) { flash = { i: pendingFlash, until: null }; placeFlash(POINTS[pendingFlash], p); pendingFlash = null; }
+    if (flash && flash.until !== null && nowMs > flash.until && !flashHold) flash = null;
+    const want = flash ? sceneOf(POINTS[flash.i]) : sceneOf(POINTS[baseAt(p)]);
+    if (!sameScene(shown, want)) startTrans(want);
+  }
+
+  // glitch envelope: a low steady glitch while a model loads, then a rise and fall around the dissolve
+  let amt = 0, fade = 0;
+  transBurst = 0;
+  if (trans) {
+    const g = trans;
+    if (!g.begun) { if (g.ready) beginTrans(g, nowMs); else amt = 0.3; }
+    if (g.begun) { amt = stepTrans(g, nowMs); transBurst = g.mode === 'cross' ? amt * 0.85 : 0; }
+  }
+  // the flash and the photo keep a low, flickering glitch while they stay on screen
+  if (!trans && flash && flash.until !== null) amt = Math.max(amt, 0.34 + 0.12 * Math.sin(t * 37) * Math.sin(t * 11));
+  if (reduceMQ.matches) { fade = trans && trans.begun ? envelope((nowMs - trans.t0) / trans.dur) : 0; amt = 0; }
+  if (glitchOverride !== null) amt = glitchOverride;
+  amt = Math.min(1, amt * opt.glitch * 2 * 0.5);                    // slider 50 percent is the halved default, 100 percent is full
+
+  pointer.x += (pointer.tx - pointer.x) * (1 - Math.exp(-dt * 9)); pointer.y += (pointer.ty - pointer.y) * (1 - Math.exp(-dt * 9));
+  for (const { rig, role } of actors) {
+    let bodyYaw, roll = 0;
+    if (role === 'single') { if (opt.breath) rig.breath.update(t); rig.pivot.rotation.y = rot; bodyYaw = ((rot / DEG) % 360 + 540) % 360 - 180; }
+    else { bodyYaw = (role === 'swamp' ? PAIR.yawSwamp : PAIR.yawAndris) + sway; rig.pivot.rotation.y = bodyYaw * DEG; roll = role === 'swamp' ? PAIR.rollSwamp : PAIR.rollAndris; }
+    const facing = Math.min(1, Math.max(0, (150 - Math.abs(bodyYaw)) / 50));
+    let yaw = 0, pitch = 0;
+    if (opt.head) {
+      const rel = (((pointer.x * 55 - bodyYaw) % 360) + 540) % 360 - 180;
+      yaw = Math.max(-65, Math.min(65, rel)) * facing; pitch = Math.max(-28, Math.min(28, -pointer.y * 28)) * facing;
+    }
+    if (role === 'single') { lookYaw += (yaw - lookYaw) * (1 - Math.exp(-dt * 10)); lookPitch += (pitch - lookPitch) * (1 - Math.exp(-dt * 10)); look(rig, lookYaw, lookPitch, 0); }
+    else {                                                    // the pair's heads ease like the single's, never snap
+      const ke = 1 - Math.exp(-dt * 10);
+      rig.pairYaw = (rig.pairYaw || 0) + (yaw * 0.5 - (rig.pairYaw || 0)) * ke; rig.pairPitch = (rig.pairPitch || 0) + (pitch * 0.5 - (rig.pairPitch || 0)) * ke;
+      look(rig, rig.pairYaw, rig.pairPitch, roll);
+    }
+  }
+
+  // the screen pass is always on: scene into the target, then the tube shader to the canvas
+  fxUpdate(dt, t);
+  // two passes into one target: the wide city camera first, then the character with its own narrow lens on top
+  renderer.setRenderTarget(rt); renderer.autoClear = false; renderer.setClearColor(bgHex, 1); renderer.clear(true, true, true);
+  brush.sp *= Math.exp(-dt * 5); city.brush(brush.u, brush.v, optDream ? brush.sp : 0, dt);
+  trailStep(dt);
+  city.update(t, dt, p, pointer.x); city.bindPass('city', city.camera); renderer.render(city.scene, city.camera); renderer.clearDepth();
+  city.bindPass('hero', camera); renderer.render(scene, camera); renderer.autoClear = true; renderer.setRenderTarget(null);
+  U.tScene.value = rt.texture; U.uAmt.value = amt; U.uFade.value = fade; U.uTime.value = t;
+  renderer.render(postScene, postCam);
+}
+
+/* preload the rest quietly once the first character is on screen */
+(async function preload() {
+  await build(POINTS[0].id);
+  for (const id of ['lv3', 'dk1', 'dk3', 'dk2', 'it1', 'it2', 'sw']) { await build(id).catch(() => {}); await new Promise((r) => setTimeout(r, 60)); }
+})().catch((e) => fail('Could not load a model', String(e && e.message || e)));
+
+window.cvTest = {
+  rig: () => (actors[0] && actors[0].rig), actors: () => actors.map((a) => a.rig.id + ':' + a.role),
+  state: () => ({ point: pointAt(), points: POINTS.map((x) => x.id + ':' + (x.p === undefined ? '-' : x.p.toFixed(2))), scene: shown && (shown.kind + ':' + shown.id + (shown.partner ? '+' + shown.partner : '') + ':' + shown.prop), flash: !!flash, trans: !!trans, loaded: Object.keys(rigs), rot }),
+  setGlitch: (v) => { glitchOverride = v; }, holdTrans: (v) => { transFreeze = v; }, scrollToPoint, setRot: (v) => { rotOverride = v; }, hold: (v) => { flashHold = !!v; },
+  riga: () => ({ visible: city.world.visible, key: city.key(), fog: !!city.scene.fog, floor: floor.visible }),
+  exK,
+  paint: () => ({ painted: glass.classList.contains('painted'), frames: painter ? painter.frames : 0, on: U.uUiOn.value, size: uiKey }), strokes: () => U.uStroke.value.map((v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]),
+  ui: () => ({ mode: glass.dataset.mode, channel, country: cvCc, stage: sheet.dataset.stage, cue: getComputedStyle(cueEl).visibility !== 'hidden', cueEnabled: cueEl.getAttribute('aria-disabled') !== 'true', next: nextEl.classList.contains('on'), kit: !kitEl.hidden, powered, title: shTitle.textContent, power: pwr.getAttribute('aria-pressed'), region: { cx: Math.round(view.cx), cy: Math.round(view.cy), visW: +view.visW.toFixed(2) } }),
+  fx: () => ({ burst: +U.uBurst.value.toFixed(2), bar: +U.uBar.value.toFixed(2), barS: +U.uBarS.value.toFixed(2), drop: +U.uDropS.value.toFixed(2), scan: +U.uScan.value.toFixed(3) }),
+  fxForce: (o) => { Object.assign(fx, o); },
+  city: () => city, camera: () => camera,
+  setChannel, setPower,
+};
+resize(); renderSheet(); paintSteps(0); frame();
+</script>
+
+</body></html>
