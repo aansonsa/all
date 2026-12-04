@@ -572,12 +572,20 @@ export function createCity(THREE, base = 'riga/') {
     }
     pitch = (lo + hi) / 2; snap.value.set(W / 6, H / 6);
   }
-  function update(t, dt, p, px = 0) {
+  /* the camera follows the pointer: cx and cy are the eased pointer, -1 to 1. It slides and turns a little toward it, and the hero camera is told how far the court origin moved on screen
+     (par, in normalised device units) so the character keeps standing on the court. */
+  const par = { x: 0, y: 0 };
+  function update(t, dt, p, px = 0, cx = 0, cy = 0) {
     if (reduceMQ.matches) { t = 0; dt = 0; }
     // handheld: a slow drift in place, plus a little yaw and roll from the scroll turn
     const sx = Math.sin(t * 0.31) * 0.14 + Math.sin(t * 0.77 + 1.3) * 0.04, sy = Math.sin(t * 0.43 + 0.6) * 0.045;
     camera.position.set(HOME.x + sx, HOME.y + sy, HOME.z);
     camera.rotation.set(pitch + Math.sin(t * 0.37 + 2.0) * 0.006, Math.sin(t * 0.23) * 0.012 + Math.sin(p * Math.PI * 2 * 3) * 0.035, Math.sin(t * 0.29 + 0.4) * 0.006 + Math.sin(p * Math.PI * 2 * 3 + 1.0) * 0.008);
+    if (!reduceMQ.matches && (cx || cy)) {
+      camera.updateMatrixWorld(); v3.set(0, 0, 0).project(camera); const x0 = v3.x, y0 = v3.y;
+      camera.position.x += cx * 0.4; camera.position.y += cy * 0.05; camera.rotation.y -= cx * 0.05; camera.rotation.x += cy * 0.02;
+      camera.updateMatrixWorld(); v3.set(0, 0, 0).project(camera); par.x = v3.x - x0; par.y = v3.y - y0;
+    } else { par.x = 0; par.y = 0; }
     hazes.forEach((h) => { h.m.position.z = h.z + Math.sin(t * 0.25 + h.ph) * 1.4; });
     glow.material.opacity = 0.92 + Math.sin(t * 0.5) * 0.08;
     HF.uHT.value = t; dust.userData.U.uT.value = t; heroDust.userData.U.uT.value = t;
@@ -605,5 +613,5 @@ export function createCity(THREE, base = 'riga/') {
     sun.color.setHex(M.sunL); sun.intensity = M.sunI; glow.material.color.setHex(M.glow); hazes.forEach((h) => h.m.material.color.setHex(M.fog));
   }
   const setRes = (rw, rh, W, H) => { const f = rh / (2 * Math.tan(30 * Math.PI / 360)); dust.userData.U.uScale.value = dust.userData.size * f; heroDust.userData.U.uScale.value = heroDust.userData.size * f * 1.6; };
-  return { scene, camera, group, world, key: () => act.key, worlds: W, layout, update, setMood, brush, setRes, setDream: (v) => { BR.uDream.value = v ? DREAM : 0; dust.visible = !!v; heroDust.visible = !!v; }, bindPass, patchHero, heroDust, court: courtM, ground, ring, hits, hero: HERO };
+  return { scene, camera, group, world, key: () => act.key, worlds: W, layout, update, parallax: par, setMood, brush, setRes, setDream: (v) => { BR.uDream.value = v ? DREAM : 0; dust.visible = !!v; heroDust.visible = !!v; }, bindPass, patchHero, heroDust, court: courtM, ground, ring, hits, hero: HERO };
 }
