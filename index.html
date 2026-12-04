@@ -237,7 +237,7 @@
     .sheet-body, .nav, .power .cap, .next .in { transition: none; }
   }
 </style>
-<style id="live">:root{--top-h:42px}@media (max-width:899.98px){:root{--top-h:2px}}.glass[data-mode="narrow"] .cue{margin-bottom:0.3em}</style>
+<style id="live">:root{--top-h:2px}.glass[data-mode="narrow"] .cue{margin-bottom:0.3em}</style>
 
 <div class="tv">
 
@@ -703,6 +703,7 @@ function placeCardInfo(narrow) {
   if (narrow) { prof.prepend(facts); prof.prepend(role); }
   else { cardEl.insertBefore(role, prof); cardEl.insertBefore(facts, prof); }
 }
+const headTopV = new THREE.Vector3();
 function resize() {
   if (glass.clientWidth < 2 || glass.clientHeight < 2) return;
   const W = glass.clientWidth, H = glass.clientHeight;
@@ -722,8 +723,21 @@ function resize() {
   const visH = Math.max(2.15, 1.3 / camera.aspect);
   view.visW = visH * camera.aspect;
   const d = (visH / 2) / Math.tan(camera.fov * DEG / 2);
-  const sh = Math.min(0.36, Math.max(0, visH - 2.15) * 0.5 + (camera.aspect < 0.7 ? 0.1 : 0) + (mode === 'narrow' ? 0.18 : 0));
-  camera.position.set(0, 0.92 - sh, d); camera.lookAt(0, 0.9 - sh, 0);
+  let sh = Math.min(0.36, Math.max(0, visH - 2.15) * 0.5 + (camera.aspect < 0.7 ? 0.1 : 0) + (mode === 'narrow' ? 0.18 : 0));
+  const place = (s) => { camera.position.set(0, 0.92 - s, d); camera.lookAt(0, 0.9 - s, 0); };
+  place(sh);
+  if (mode === 'narrow') {
+    /* phone: at the end of the scroll the See next panel sits at the top of the stage and must not cover the head. The character is moved down
+       until the top of the head (1.7 units, every model is scaled to that) clears the panel; the sneakers may then reach the panel below. */
+    camera.clearViewOffset(); camera.updateProjectionMatrix();
+    const nb = boxIn(nextEl, glass), clear = nb.y + nb.h - ry + 10, k = rh / visH;
+    for (let i = 0; i < 3; i++) {
+      camera.updateMatrixWorld(true);
+      const yTop = (1 - headTopV.set(0, 1.7, 0).project(camera).y) / 2 * rh;
+      if (yTop >= clear - 0.5) break;
+      sh += (yTop - clear) / k; place(sh);
+    }
+  }
   camera.setViewOffset(rw, rh, -rx, -ry, W, H);
   camera.updateProjectionMatrix();
   city.layout(camera, W, H, rx, ry, rw, rh);
@@ -855,9 +869,17 @@ document.getElementById('optDream').addEventListener('change', (e) => { optDream
 document.getElementById('optGlitch').addEventListener('input', (e) => { opt.glitch = e.target.value / 100; document.getElementById('outGlitch').textContent = e.target.value + '%'; });
 /* the head turns toward the pointer, measured from the character (the middle of the stage), in glass units */
 const brush = { u: 0.5, v: 0.5, sp: 0, lx: -1, ly: -1 };
+/* The brush, the exclusion trail and the head tracking belong to a mouse or a pen on a computer. A phone gets none of it, however it is told:
+   not when the main input is touch (no hover, coarse pointer), not in the phone layout (a narrow window, or a phone shown on a computer),
+   and not for a second after any touch (some phones replay a finger as a mouse). A finger only scrolls. */
+const hoverDevice = matchMedia('(hover: hover) and (pointer: fine)');
+let touchAt = -1e9;
+const noteTouch = () => { touchAt = performance.now(); };
+addEventListener('touchstart', noteTouch, { passive: true, capture: true });
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') noteTouch(); }, true);
+const brushAllowed = (e) => (e.pointerType === 'mouse' || e.pointerType === 'pen') && hoverDevice.matches && glass.dataset.mode === 'wide' && performance.now() - touchAt > 1000;
 addEventListener('pointermove', (e) => {
-  /* a finger only scrolls: no brush, no exclusion trail and no head tracking from touch. The mouse and the pen keep all three. */
-  if (e.pointerType === 'touch') return;
+  if (!brushAllowed(e)) return;
   const r = glass.getBoundingClientRect();
   brush.u = (e.clientX - r.left) / r.width; brush.v = (e.clientY - r.top) / r.height;
   if (brush.lx >= 0) brush.sp = Math.min(1, brush.sp + Math.hypot(e.clientX - brush.lx, e.clientY - brush.ly) * 0.02);
@@ -1184,6 +1206,7 @@ function frame() {
   fxUpdate(dt, t);
   // two passes into one target: the wide city camera first, then the character with its own narrow lens on top
   renderer.setRenderTarget(rt); renderer.autoClear = false; renderer.setClearColor(bgHex, 1); renderer.clear(true, true, true);
+  if (glass.dataset.mode !== 'wide' || !hoverDevice.matches) { brush.sp = 0; brush.lx = -1; pointer.tx = 0; pointer.ty = 0; }
   brush.sp *= Math.exp(-dt * 5); city.brush(brush.u, brush.v, optDream ? brush.sp : 0, dt);
   trailStep(dt);
   city.update(t, dt, p, pointer.x); city.bindPass('city', city.camera); renderer.render(city.scene, city.camera); renderer.clearDepth();
