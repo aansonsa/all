@@ -88,10 +88,10 @@ export function createPlate(THREE, renderer, opts) {
 
   /* ---------- bake: relief in R, plate coverage in G, distance to the cut edge in B, scratches in A ---------- */
   const bakeMat = new THREE.ShaderMaterial({
-    uniforms: { tMask: { value: null }, tCrum: { value: null }, uRes: { value: new THREE.Vector2(512, 512) }, uAspect: { value: 1 }, uWarp: { value: 1 }, uSc: { value: 1 }, uSign: { value: o.relief === 'sunk' ? -1 : 1 }, uIns: { value: 0.03 } },
+    uniforms: { tMask: { value: null }, tCrum: { value: null }, uRes: { value: new THREE.Vector2(512, 512) }, uAspect: { value: 1 }, uWarp: { value: 1 }, uSc: { value: 1 }, uSign: { value: o.relief === 'sunk' ? -1 : 1 }, uIns: { value: 0.03 }, uSoft: { value: 1 }, uTrench: { value: 1 } },
     vertexShader: vert,
     fragmentShader: `
-      precision highp float; varying vec2 vUv; uniform sampler2D tMask, tCrum; uniform vec2 uRes; uniform float uAspect, uWarp, uSc, uSign, uIns;
+      precision highp float; varying vec2 vUv; uniform sampler2D tMask, tCrum; uniform vec2 uRes; uniform float uAspect, uWarp, uSc, uSign, uIns, uSoft, uTrench;
       ${GLSL_NOISE}
       ${GLSL_SHAPE}
       float maskBlur(vec2 uv, float rad){
@@ -156,7 +156,7 @@ export function createPlate(THREE, renderer, opts) {
         // the letters are not clean vectors: the metal oozed. The mask is read through a wobble, the shoulders are rounded.
         vec2 wob = vec2(fbm(pm * 34.0 + 3.0) - 0.5, fbm(pm * 34.0 + 11.0) - 0.5) * 0.0036 + vec2(fbm(pm * 9.0 + 1.0) - 0.5, fbm(pm * 9.0 + 5.0) - 0.5) * 0.0032;
         vec2 uvw = uvm + vec2((wob.x - sh.x) / uAspect, wob.y - sh.y);
-        float m1 = maskBlur(uvw, 1.6 * uSc);
+        float m1 = maskBlur(uvw, 1.6 * uSc * uSoft);
         float hl = haloBlur(uvw, 3.8 * uSc);
         float nz = (fbm(pm * 95.0 + 2.0) - 0.5) * 0.22 + (fbm(pm * 260.0 + 5.0) - 0.5) * 0.08;
         float shoulder = smoothstep(0.04 + nz, 0.78 + nz, m1);
@@ -167,7 +167,7 @@ export function createPlate(THREE, renderer, opts) {
         float relief = shoulder * mix(0.60, 1.0, lvl);
         // a fine contour line around everything that is punched, and a trench the metal was drawn into
         float ring = 1.0 - smoothstep(0.0, 0.035, abs(hl - 0.14));
-        float stamp = relief - 0.22 * hl * (1.0 - shoulder) - 0.03 * ring * (1.0 - shoulder);
+        float stamp = relief - uTrench * (0.22 * hl * (1.0 - shoulder) + 0.03 * ring * (1.0 - shoulder));
         // the cut edge: a thick rolled bevel and a lip
         float bevel = smoothstep(-0.011, 0.0, sd);
         float lip = smoothstep(-0.022, -0.014, sd) * (1.0 - smoothstep(-0.014, -0.008, sd));
@@ -183,7 +183,7 @@ export function createPlate(THREE, renderer, opts) {
   const U = {
     tHeight: { value: null }, tCrum: { value: null }, uCanvas: { value: new THREE.Vector2(1, 1) }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uHRes: { value: new THREE.Vector2(512, 512) },
     uLight: { value: new THREE.Vector3(0.5, 0.5, 0.3) }, uTilt: { value: new THREE.Vector2(0, 0) }, uPower: { value: 1 }, uAmbient: { value: 0.07 },
-    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 },
+    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, depthTest: false, depthWrite: false,
@@ -191,7 +191,7 @@ export function createPlate(THREE, renderer, opts) {
     fragmentShader: `
       precision highp float; varying vec2 vUv; uniform sampler2D tHeight, tCrum;
       uniform vec2 uCanvas, uHRes, uTilt; uniform vec4 uRect, uHover; uniform vec3 uLight;
-      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr;
+      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain;
       ${GLSL_NOISE}
       ${GLSL_SHAPE}
       const vec3 BG = vec3(0.001518, 0.001518, 0.001821);                      // exactly #050506 after the sRGB conversion: the page black
@@ -230,13 +230,13 @@ export function createPlate(THREE, renderer, opts) {
           vec2 slope = vec2((hr - hl) * K / (2.0 * e.x * uAspect), (hup - hd) * K / (2.0 * e.y)) + vec2(mx - m0, my - m0) / 0.006;
           // the crumple: three scales of facets, a little calmer where a letter is punched so the words stay readable
           float punched = clamp(abs(hs.r - 0.5) * 7.0, 0.0, 1.0);
-          float cf = uCr * mix(1.0, 0.22, punched);
+          float cf = uCr * mix(1.0, uFaceCr, punched);
           vec4 cr = texture2D(tCrum, q);
           slope += cr.xy * cf;
           float crease = cr.z;
           // a little micro grain so the facets are not glass
           float streak = 0.6 * vnoise(vec2(p.x * 9.0, p.y * 520.0) + 3.0) + 0.4 * vnoise(vec2(p.x * 3.0, p.y * 170.0) + 9.0);
-          slope += (vec2(fbm(p * 26.0 + 1.0), fbm(p * 26.0 + 8.0)) - 0.5) * 0.16 * (1.0 - 0.85 * punched) + vec2(0.0, (streak - 0.5) * 0.020);
+          slope += (vec2(fbm(p * 26.0 + 1.0), fbm(p * 26.0 + 8.0)) - 0.5) * 0.16 * (1.0 - uFaceGrain * punched) + vec2(0.0, (streak - 0.5) * 0.020);
           vec3 n = normalize(vec3(-slope, 1.0));
           n = normalize(n + vec3(uTilt * 0.10, 0.0));
           float z = m0 + (hs.r - 0.5) * K;
@@ -319,6 +319,14 @@ export function createPlate(THREE, renderer, opts) {
     insetPx = Math.max(12, Math.min(w, h) * o.inset); bakeMat.uniforms.uIns.value = insetPx / h;   // no pixel cap: the bend is in plate-height units, so the margin must grow with the plate or the bent metal reaches the rect on tall screens
     warpK = Math.min(1, aspect); U.uWarp.value = warpK; bakeMat.uniforms.uWarp.value = warpK; crumMat.uniforms.uWarp.value = warpK;
   }
+  // the stamping look: how much of the foil's crumple still runs through a punched letter (1 = all of it), how soft the shoulders are, how deep the trench around a letter is
+  function setLook(k) {
+    if (!k) return;
+    if (k.faceCr != null) U.uFaceCr.value = k.faceCr;
+    if (k.faceGrain != null) U.uFaceGrain.value = k.faceGrain;
+    if (k.soft != null) bakeMat.uniforms.uSoft.value = k.soft;
+    if (k.trench != null) bakeMat.uniforms.uTrench.value = k.trench;
+  }
   function floatOk() { return renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'); }
   function setMask(canvas, texelsPerCssPx) {
     const w = canvas.width, h = canvas.height;
@@ -349,5 +357,5 @@ export function createPlate(THREE, renderer, opts) {
     U.uHoverA.value = s.hover ? (s.hoverA || 0) : 0;
   }
   function render() { if (!heightRT) return; renderer.setRenderTarget(null); renderer.render(scene, camera); }
-  return { setSize, setRect, setMask, update, render, warpPx, uniforms: U, insetPx: () => insetPx };
+  return { setSize, setRect, setMask, setLook, update, render, warpPx, uniforms: U, insetPx: () => insetPx };
 }
