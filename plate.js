@@ -183,7 +183,7 @@ export function createPlate(THREE, renderer, opts) {
   const U = {
     tHeight: { value: null }, tCrum: { value: null }, uCanvas: { value: new THREE.Vector2(1, 1) }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uHRes: { value: new THREE.Vector2(512, 512) },
     uLight: { value: new THREE.Vector3(0.5, 0.5, 0.3) }, uTilt: { value: new THREE.Vector2(0, 0) }, uPower: { value: 1 }, uAmbient: { value: 0.07 },
-    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 },
+    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 }, uTiltK: { value: 1 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, depthTest: false, depthWrite: false,
@@ -191,7 +191,7 @@ export function createPlate(THREE, renderer, opts) {
     fragmentShader: `
       precision highp float; varying vec2 vUv; uniform sampler2D tHeight, tCrum;
       uniform vec2 uCanvas, uHRes, uTilt; uniform vec4 uRect, uHover; uniform vec3 uLight;
-      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain;
+      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain, uTiltK;
       ${GLSL_NOISE}
       ${GLSL_SHAPE}
       const vec3 BG = vec3(0.001518, 0.001518, 0.001821);                      // exactly #050506 after the sRGB conversion: the page black
@@ -217,7 +217,8 @@ export function createPlate(THREE, renderer, opts) {
           vec2 hu = vec2(lp.x, 1.0 - lp.y);                                  // height map uv, origin bottom left
           vec4 h0s = texture2D(tHeight, hu);
           float inside = h0s.g;
-          vec2 q = hu + uTilt * (h0s.r - 0.5) * 0.012;                       // a little parallax: the punched parts shift against the tilt
+          vec2 tl = uTilt * uTiltK;                                          // pointer tilt, scaled by the look: 0 on a desktop screen so the lettering never moves with the mouse
+          vec2 q = hu + tl * (h0s.r - 0.5) * 0.012;                          // a little parallax: the punched parts shift against the tilt
           vec4 hs = texture2D(tHeight, q);
           vec2 e = 1.0 / uHRes;
           float hl = H(q - vec2(e.x, 0.0)), hr = H(q + vec2(e.x, 0.0)), hd = H(q - vec2(0.0, e.y)), hup = H(q + vec2(0.0, e.y));
@@ -238,7 +239,7 @@ export function createPlate(THREE, renderer, opts) {
           float streak = 0.6 * vnoise(vec2(p.x * 9.0, p.y * 520.0) + 3.0) + 0.4 * vnoise(vec2(p.x * 3.0, p.y * 170.0) + 9.0);
           slope += (vec2(fbm(p * 26.0 + 1.0), fbm(p * 26.0 + 8.0)) - 0.5) * 0.16 * (1.0 - uFaceGrain * punched) + vec2(0.0, (streak - 0.5) * 0.020);
           vec3 n = normalize(vec3(-slope, 1.0));
-          n = normalize(n + vec3(uTilt * 0.10, 0.0));
+          n = normalize(n + vec3(tl * 0.10, 0.0));
           float z = m0 + (hs.r - 0.5) * K;
           vec3 P = vec3(p.x - 0.5 * uAspect, p.y - 0.5, z);
           vec3 L = vec3((uLight.x - 0.5) * uAspect, 0.5 - uLight.y, uLight.z);
@@ -324,6 +325,7 @@ export function createPlate(THREE, renderer, opts) {
     if (!k) return;
     if (k.faceCr != null) U.uFaceCr.value = k.faceCr;
     if (k.faceGrain != null) U.uFaceGrain.value = k.faceGrain;
+    if (k.tiltK != null) U.uTiltK.value = k.tiltK;
     if (k.soft != null) bakeMat.uniforms.uSoft.value = k.soft;
     if (k.trench != null) bakeMat.uniforms.uTrench.value = k.trench;
   }

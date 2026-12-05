@@ -151,7 +151,7 @@ function layout() {
   const frameIn = edge + (narrow ? 9 : 12);           // the stamped border line
   const pad = Math.round(Math.min(Math.max(frameIn + (narrow ? 16 : 26), w * 0.05), 84));
   const top = frameIn + (narrow ? 12 : 18);
-  let bottom = narrow ? 118 : 128;
+  let bottom = narrow ? 144 : 128;
   if (!narrow) {
     // desktop: the four link rows are up to 1.45 times thinner than the plain split, and the freed height goes to the bottom bar
     const rowH0 = (h - top - 128) / LINKS.length;
@@ -160,6 +160,8 @@ function layout() {
   }
   let rowH = (h - top - bottom) / LINKS.length;
   const contentW = w - 2 * pad;
+  const arrowShift = narrow ? 5 : Math.round(Math.min(48, Math.max(24, w * 0.024)));   // the link arrows sit this far in from the end of the rules, clear of the bent edge
+  const axBase = w - pad - 4 - arrowShift;
   const rng = mulberry32(0x5eed1e);
 
   mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalCompositeOperation = 'source-over'; mctx.fillStyle = '#000'; mctx.fillRect(0, 0, maskCv.width, maskCv.height);
@@ -187,7 +189,7 @@ function layout() {
         const tagStr = L.tag ? '[' + L.tag + ']' : '';
         const nameEm = measureRun(L.name, 100, nfD, 0) / 100 + (tagStr ? 0.5 + measureRun(tagStr, 100, nfD, 0) / 100 : 0);
         const handleW = L.text ? measureRun(L.text, 100, hfD, 0) / 100 * sub : 0;
-        ns = Math.min(ns, (contentW - (L.text ? handleW + 40 : 0) - 28) / (nameEm + 0.64));
+        ns = Math.min(ns, (contentW - arrowShift - (L.text ? handleW + 40 : 0) - 28) / (nameEm + 0.64));
       });
       return ns;
     };
@@ -219,7 +221,7 @@ function layout() {
         stampRun(L.name, pad, by, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 });
         if (tagStr) stampRun(tagStr, pad + nameW + gapN, by + (rng() - 0.5) * 2, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 });
       });
-      const aS = D.arrowS, aLw = D.arrowLw, axr = w - pad - 4;
+      const aS = D.arrowS, aLw = D.arrowLw, axr = axBase;
       if (L.text) {
         const hf = '700 ' + D.sub + 'px ' + FONT_MONO, hcap = capH(D.sub, hf), hw = measureRun(L.text, D.sub, hf, 0);
         const rx = axr - aS - aLw - 26;
@@ -238,29 +240,29 @@ function layout() {
     mctx.font = '400 ' + nameSizeSide + 'px ' + FONT_BIG;
     const nameWSide = measureRun(L.name, nameSizeSide, '400 ' + nameSizeSide + 'px ' + FONT_BIG, 0);
     const handleW = L.text ? measureRun(L.text, subBase, '700 ' + subBase + 'px ' + FONT_MONO, 0) : 0;
-    const tagSize = narrow ? Math.max(14, subBase * 0.84) : Math.max(17, subBase * 0.78);
-    const tagW = L.tag ? measureRun(L.tag, tagSize, '700 ' + tagSize + 'px ' + FONT_MONO, 0.16) + tagSize * 1.5 : 0;
+    // the tag is set in square brackets, in the name's own face (the same mark as the desktop rows), no box
+    const tagSize = narrow ? 26 : Math.max(26, subBase * 1.1);
+    const tnf = '400 ' + tagSize + 'px ' + FONT_BIG, tagStr = L.tag ? '[' + L.tag + ']' : '';
+    const tagCap = L.tag ? capH(tagSize, tnf) : 0, tagH = L.tag ? tagCap + 4 : 0;
+    const tagW = tagStr ? measureRun(tagStr, tagSize, tnf, 0) : 0;
     const rightW = Math.max(handleW, tagW);
-    const side = !narrow && (nameWSide + 48 + rightW + arrowS * 2.6 + 14 <= contentW);
-    const ax = w - pad - 4;
+    const side = !narrow && (nameWSide + 48 + rightW + arrowS * 2.6 + 14 + arrowShift <= contentW);
+    const ax = axBase;
 
     if (side) {
       const nameSize = nameSizeSide, nf = '400 ' + nameSize + 'px ' + FONT_BIG, cap = capH(nameSize, nf);
       const gr = (rng() - 0.5) * 3.4;
       turned(pad + nameWSide / 2, yc, gr, () => stampRun(L.name, pad, yc + cap / 2 + (rng() - 0.5) * 3, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
       if (L.text || L.tag) {
-        const hf = '700 ' + subBase + 'px ' + FONT_MONO, hcap = capH(subBase, hf), tf = '700 ' + tagSize + 'px ' + FONT_MONO, tcap = capH(tagSize, tf);
+        const hf = '700 ' + subBase + 'px ' + FONT_MONO, hcap = capH(subBase, hf);
         const rx = ax - arrowS * 1.5 - subBase * 0.9;                         // right edge of the right hand text
-        const tagBoxH = tagSize * 1.9, gap = subBase * 0.7;
-        const blockH = (L.tag ? tagBoxH + gap : 0) + hcap;
+        const gap = subBase * 0.7;
+        const blockH = (L.tag ? tagH + gap : 0) + hcap;
         let ty = yc - blockH / 2;
         turned(rx - rightW / 2, yc, (rng() - 0.5) * 3.4, () => {
           if (L.tag) {
-            const bx = rx - tagW, by = ty, lw = Math.max(1.8, tagSize * 0.16);
-            mctx.strokeStyle = grey(0.88); mctx.lineWidth = lw; mctx.lineJoin = 'round';
-            mctx.beginPath(); mctx.roundRect(bx, by, tagW, tagBoxH, 3); mctx.stroke();
-            stampRun(L.tag, bx + tagW / 2, by + tagBoxH / 2 + tcap / 2, tagSize, tf, rng, { align: 'center', trk: 0.16, rot: 4.6, dy: 0.07, ghost: 0.1 });
-            ty += tagBoxH + gap;
+            stampRun(tagStr, rx, ty + tagCap, tagSize, tnf, rng, { align: 'right', rot: 3.6, dy: 0.05, skew: 0.065 });
+            ty += tagH + gap;
           }
           if (L.text) stampRun(L.text, rx, ty + hcap, subBase, hf, rng, { align: 'right', rot: 4.6, dy: 0.07, wander: 0.03 });
         });
@@ -270,23 +272,18 @@ function layout() {
       // stacked: tag, then the name, then the handle, as one block centred in the row
       const nameSize = narrow ? Math.min(rowH * 0.42, w * 0.165) : Math.min(rowH * 0.46, w * 0.12, 96);
       const nf = '400 ' + nameSize + 'px ' + FONT_BIG, cap = capH(nameSize, nf);
-      const hf = '700 ' + subBase + 'px ' + FONT_MONO, hcap = capH(subBase, hf), tf = '700 ' + tagSize + 'px ' + FONT_MONO, tcap = capH(tagSize, tf);
-      const tagBoxH = tagSize * 1.9, gap = narrow ? 9 : 12;
-      const blockH = (L.tag ? tagBoxH + gap : 0) + cap + (L.text ? gap + hcap : 0);
+      const hf = '700 ' + subBase + 'px ' + FONT_MONO, hcap = capH(subBase, hf);
+      const gap = narrow ? 9 : 12;
+      const blockH = (L.tag ? tagH + gap : 0) + cap + (L.text ? gap + hcap : 0);
       let y = yc - blockH / 2;
       if (L.tag) {
-        const bx = pad, by = y, lw = Math.max(1.8, tagSize * 0.16);
-        turned(bx, by, (rng() - 0.5) * 3.0, () => {
-          mctx.strokeStyle = grey(0.88); mctx.lineWidth = lw; mctx.lineJoin = 'round';
-          mctx.beginPath(); mctx.roundRect(bx, by, tagW, tagBoxH, 3); mctx.stroke();
-          stampRun(L.tag, bx + tagW / 2, by + tagBoxH / 2 + tcap / 2, tagSize, tf, rng, { align: 'center', trk: 0.16, rot: 4.6, dy: 0.07, ghost: 0.1 });
-        });
-        y += tagBoxH + gap;
+        turned(pad, y + tagCap / 2, (rng() - 0.5) * 3.0, () => stampRun(tagStr, pad, y + tagCap, tagSize, tnf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
+        y += tagH + gap;
       }
       turned(pad, y + cap / 2, (rng() - 0.5) * 3.0, () => stampRun(L.name, pad, y + cap, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
       y += cap + gap;
       if (L.text) turned(pad, y, (rng() - 0.5) * 3.0, () => stampRun(L.text, pad + 1, y + hcap, subBase, hf, rng, { rot: 4.6, dy: 0.07, wander: 0.03 }));
-      const arrowY = L.tag ? yc - blockH / 2 + tagBoxH + gap + cap / 2 : yc - blockH / 2 + cap / 2;
+      const arrowY = L.tag ? yc - blockH / 2 + tagH + gap + cap / 2 : yc - blockH / 2 + cap / 2;
       arrow(ax - arrowS * 0.2, arrowY - arrowS * 0.5, arrowS, Math.max(2.2, subBase * 0.2), rng);
     }
   });
@@ -322,20 +319,32 @@ function layout() {
       outNext.push({ x: bx - 6, y: boxTop - 6, w: bw + 12, h: boxH + 12 });
     });
   } else {
-    // phone: SEE NEXT on its own line above the two links, so nothing has to shrink to fit
-    const ns = 15, nf1 = '700 ' + ns + 'px ' + FONT_MONO;
-    const bs0 = 46, g2 = 34, bf0 = '400 ' + bs0 + 'px ' + FONT_BIG;
+    // phone: all three marks in a stamped box. SEE NEXT is a small box on its own line (not a link), PORTFOLIO and CV are the two link boxes below it
+    const band = floorY - ruleY;
+    const ns = 14, nf1 = '700 ' + ns + 'px ' + FONT_MONO, ncap = capH(ns, nf1);
+    const snHp = 12, snVp = 7, snBoxW = measureRun('SEE NEXT', ns, nf1, ltrk) + 2 * snHp, snBoxH = ncap + 2 * snVp, snLw = 2.2;
+    const bs0 = 46, bf0 = '400 ' + bs0 + 'px ' + FONT_BIG, g0 = 12;
     const pw0 = measureRun(NEXT[0].name, bs0, bf0, 0.01), cw0 = measureRun(NEXT[1].name, bs0, bf0, 0.01);
-    const k = Math.min(1, contentW / (pw0 + g2 + cw0));
-    const bs = bs0 * k, bf1 = '400 ' + bs + 'px ' + FONT_BIG, pw1 = pw0 * k, cw1 = cw0 * k, gx2 = g2 * k;
-    const bcap = capH(bs, bf1), ncap = capH(ns, nf1), lineGap = 14, bp = Math.min(14, gx2 / 2 - 1);
-    const y0 = yc - (ncap + lineGap + bcap) / 2, yb = y0 + ncap + lineGap + bcap;
-    const x0 = (w - (pw1 + gx2 + cw1)) / 2;
-    turned(w / 2, yc, (rng() - 0.5) * 2.0, () => {
-      stampRun('SEE NEXT', w / 2, y0 + ncap, ns, nf1, rng, { align: 'center', trk: ltrk, rot: 4.6, dy: 0.07 });
-      stampRun(NEXT[0].name, x0, yb, bs, bf1, rng, { trk: 0.01, rot: 3.4, dy: 0.05, skew: 0.06 });
-      stampRun(NEXT[1].name, x0 + pw1 + gx2, yb, bs, bf1, rng, { trk: 0.01, rot: 3.4, dy: 0.05, skew: 0.06 });
-      outNext.push({ x: x0 - bp, y: yb - bcap - 14, w: pw1 + 2 * bp, h: bcap + 28 }, { x: x0 + pw1 + gx2 - bp, y: yb - bcap - 14, w: cw1 + 2 * bp, h: bcap + 28 });
+    const hp0 = bs0 * 0.30, vp0 = bs0 * 0.24, bcap0 = capH(bs0, bf0);
+    const lineGap = 12, avail = band - 6 - 14 - snBoxH - lineGap;                             // height left for the two link boxes (the 6 px of extra band only lifts the group clear of the plate's bottom notch)
+    const k = Math.min(1, contentW / (pw0 + cw0 + 4 * hp0 + g0), avail / (bcap0 + 2 * vp0));
+    const bs = bs0 * k, hp = hp0 * k, vp = vp0 * k, gx = g0, bf1 = '400 ' + bs + 'px ' + FONT_BIG;
+    const pw1 = pw0 * k, cw1 = cw0 * k, bcap = capH(bs, bf1);
+    const boxH = bcap + 2 * vp, bwP = pw1 + 2 * hp, bwC = cw1 + 2 * hp, totalW = bwP + gx + bwC, xP = (w - totalW) / 2, xC = xP + bwP + gx;
+    const blockH = snBoxH + lineGap + boxH, y0 = yc - blockH / 2 - 3, boxTop = y0 + snBoxH + lineGap, ybc = boxTop + boxH / 2;
+    const blw = Math.max(2.4, bs * 0.06);
+    turned(w / 2, y0 + snBoxH / 2, (rng() - 0.5) * 1.6, () => {
+      mctx.strokeStyle = grey(0.88); mctx.lineWidth = snLw; mctx.lineJoin = 'round';
+      mctx.beginPath(); mctx.roundRect(w / 2 - snBoxW / 2, y0, snBoxW, snBoxH, 3); mctx.stroke();
+      stampRun('SEE NEXT', w / 2, y0 + snVp + ncap, ns, nf1, rng, { align: 'center', trk: ltrk, rot: 4.6, dy: 0.07 });
+    });
+    [[NEXT[0].name, xP, bwP], [NEXT[1].name, xC, bwC]].forEach(([nm, bx, bw]) => {
+      turned(bx + bw / 2, ybc, (rng() - 0.5) * 2.0, () => {
+        mctx.strokeStyle = grey(0.9); mctx.lineWidth = blw; mctx.lineJoin = 'round';
+        mctx.beginPath(); mctx.roundRect(bx, boxTop, bw, boxH, 4); mctx.stroke();
+        stampRun(nm, bx + hp, ybc + bcap / 2, bs, bf1, rng, { trk: 0.01, rot: 3.4, dy: 0.05, skew: 0.06 });
+      });
+      outNext.push({ x: bx - 5, y: boxTop - 5, w: bw + 10, h: boxH + 10 });
     });
   }
   mctx.globalCompositeOperation = 'source-over';
@@ -359,7 +368,7 @@ function build() {
   plate.setSize(W, H); plate.setRect(rect.x, rect.y, rect.w, rect.h);
   const L = layout();
   rows = L.rows.map(bent); nextRows = L.next.map(bent);
-  plate.setLook(rect.w < 640 ? { faceCr: 0.22, faceGrain: 0.85, soft: 1, trench: 1 } : { faceCr: 0.6, faceGrain: 0.85, soft: 1, trench: 0.25 });
+  plate.setLook(rect.w < 640 ? { faceCr: 0.22, faceGrain: 0.85, soft: 1, trench: 1, tiltK: 1 } : { faceCr: 0.6, faceGrain: 0.85, soft: 1, trench: 0.25, tiltK: 0 });
   plate.setMask(maskCv, bakeScale);
   // the real links, over the stamped text
   linksEl.textContent = '';
