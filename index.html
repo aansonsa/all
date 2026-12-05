@@ -485,7 +485,7 @@ POINTS.forEach((pt) => { if (pt.win) pt.p = undefined; });
 POINTS.forEach((pt) => { if (pt.win) placeFlash(pt); });
 const TURNS = 3;                      // full turns over the whole scroll
 const PALETTE = { LV: { bg: '#0c120f', floor: '#1d2b24' }, DK: { bg: '#130d10', floor: '#2c1d22' }, IT: { bg: '#0b1013', floor: '#1b2631' } };
-const PAIR = { scale: 0.8, fit: 1.05, gapS: 0.20, gapA: 0.16, swampZ: -0.04, andrisZ: 0.04, swampK: 0.96, yawSwamp: 10, yawAndris: -10, rollSwamp: -9, rollAndris: 9, sway: 12 };
+const PAIR = { scale: 0.8, fit: 1.05, gapS: 0.20, gapA: 0.16, swampZ: -0.04, andrisZ: 0.04, swampK: 0.96, yawSwamp: 10, yawAndris: -10, rollSwamp: -9, rollAndris: 9 };
 
 /* the stage region of the glass: where the scene is framed. The rest of the glass is covered by the card and the text. */
 const view = { visW: 2, cx: 0, cy: 0 };
@@ -572,8 +572,9 @@ const post = new THREE.ShaderMaterial({
       float jit = h(vec2(floor(ypx * 0.5), floor(uTime * 30.0))) - 0.5;
       uv.x += jit * (0.018 * near + 0.011 * uBurst) * (1.0 - uLite);
       // head-switching noise: the bottom rows of every VHS picture tear sideways
-      float bot = smoothstep(0.075, 0.0, vUv.y) * (1.0 - uLite);
-      uv.x += (h(vec2(floor(ypx * 0.5), floor(uTime * 24.0))) - 0.5) * 0.06 * bot * (0.4 + uBurst);
+      float bot = smoothstep(0.055, 0.0, vUv.y) * (1.0 - uLite);
+      float bt = (h(vec2(floor(ypx * 0.5), floor(uTime * 24.0))) - 0.5) * 0.045 * bot * (0.4 + uBurst);
+      uv.x += bt;
       float spG = 0.013 * uAmt * (0.35 + on);
       float spB = 0.0016 + 0.0024 * dot(c0, c0);
       float spT = 0.0055 * near + 0.004 * bot;
@@ -597,6 +598,7 @@ const post = new THREE.ShaderMaterial({
         float band = step(0.5, fract(exPh));
         gExT = mix(vec3(0.97), vec3(0.97, 0.20, 0.82), band);
       }
+      float uiA = 0.0;
       vec3 sA = xc(texture2D(tScene, uv + vec2(sp, 0.0)).rgb);
       vec3 sB = xc(texture2D(tScene, uv).rgb);
       vec3 sC = xc(texture2D(tScene, uv - vec2(sp, 0.0)).rgb);
@@ -607,8 +609,9 @@ const post = new THREE.ShaderMaterial({
       float softK = 0.42;
       // the card and the CV text, inside the tube: same tear, jitter and colour split as the picture, a gentler split and softness so it stays readable
       if (uUiOn > 0.5) {
-        vec2 uvU = uvU0 + (uv - uv0);
-        float spU = spG + spB * uUiK + spT;
+        float lowCalm = smoothstep(0.18, 0.05, vUv.y);                   // the lower part of the tube: the text there (Toolkit, Scroll) is shaken much less
+        vec2 uvU = uvU0 + (uv - uv0) - vec2(bt * 0.85 + jit * 0.011 * uBurst * 0.7 * lowCalm * (1.0 - uLite), 0.0);
+        float spU = spG + spB * uUiK + 0.0055 * near + 0.0012 * bot;
         vec4 uA = texture2D(tUI, uvU + vec2(spU, 0.0));
         vec4 uB = texture2D(tUI, uvU);
         vec4 uC = texture2D(tUI, uvU - vec2(spU, 0.0));
@@ -617,6 +620,7 @@ const post = new THREE.ShaderMaterial({
         col = vec3(mix(col.r, uA.r, uA.a), mix(col.g, uB.g, uB.a), mix(col.b, uC.b, uC.a));
         soft = 0.5 * (mix(sP, uP.rgb, uP.a) + mix(sM, uM.rgb, uM.a));
         softK = mix(0.42, 0.20, uB.a);
+        uiA = uB.a;
       }
       col = mix(col, soft, softK);
       col *= 1.0 - 0.18 * uAmt * step(0.5, fract(vUv.y * uRes.y * 0.5));
@@ -625,7 +629,7 @@ const post = new THREE.ShaderMaterial({
       // tape artifacts: a soft hum bar rolling up, a thin bright pass line, short dropouts
       float hd = abs(fract(vUv.y - uHumY + 0.5) - 0.5);
       col *= 1.0 + 0.17 * exp(-hd * hd / 0.010) * (1.0 - uLite);
-      col += (h(vUv * uRes + uTime) - 0.5) * 0.16 * bot;
+      col += (h(vUv * uRes + uTime) - 0.5) * 0.16 * bot * (1.0 - 0.8 * uiA);
       col += vec3(0.12, 0.17, 0.23) * exp(-dpx * dpx / (2.0 * 1.6 * 1.6)) * uBarS;
       float inY = step(abs(ypx - uDropY * uRes.y / uPx), 1.5);
       float inX = step(uDropX.x, vUv.x) * step(vUv.x, uDropX.y);
@@ -823,7 +827,7 @@ let shown = null;                     // the scene on screen
 let trans = null;                     // the glitch that is swapping scenes
 let flash = null;                     // { i, until } while a flash or the photo is the wanted scene
 let pendingFlash = null, prevP = null, booting = false, glitchOverride = null, landed = false;
-let rot = 0, sway = 0, lookYaw = 0, lookPitch = 0, powered = true, cueFlip = 0, rotOverride = null, flashHold = false;     // the last two are test hooks
+let rot = 0, pairRot0 = 0, lookYaw = 0, lookPitch = 0, powered = true, cueFlip = 0, rotOverride = null, flashHold = false;     // the last two are test hooks
 const pointer = { x: 0, y: 0, tx: 0, ty: 0, cx: 0, cy: 0 };   // x and y drive the head and the boards, cx and cy are a slower copy that drives the camera
 const stepsEl = document.getElementById('steps');
 
@@ -1027,7 +1031,7 @@ function resetRig(rig) { rig.props.set('none'); rig.photo.clear(); rig.pivot.vis
    and the next skin is made of the cells on its near side. It runs both ways of the scroll, because it only compares the wanted scene with the shown one. */
 const pairK = () => Math.min(1, view.visW * 0.92 / PAIR.fit);
 function frameScene(sc) {
-  shadow2.visible = false; shadow.scale.setScalar(1); shadow.position.x = 0;
+  shadow2.visible = false; shadow.scale.setScalar(1); shadow.position.x = 0; shadow.position.z = 0;
   palette(sc.cc);
   if (sc.kind === 'pair') {
     const k = pairK(), psc = PAIR.scale * k;
@@ -1043,6 +1047,7 @@ function placeScene(sc, keep) {
   }
   const sw = rigs[sc.partner], an = rigs[sc.id];
   const psc = PAIR.scale * pairK();
+  pairRot0 = rot;                                       // the pair comes in facing the screen, whatever the scroll has turned the single ones to
   for (const [rig, role] of [[sw, 'swamp'], [an, 'andris']]) {
     rig.breath.dispose(); rig.photo.apply(role === 'swamp' ? 'swamp' : 'andris'); patchRig(rig);
     rig.pivot.visible = true;
@@ -1132,8 +1137,6 @@ function frame() {
   const rotGap = p * TURNS * Math.PI * 2 - rot;
   rot += rotGap * (1 - Math.exp(-dt * 7));
   if (rotOverride !== null) rot = rotOverride;
-  // the photo pair does not turn round with the page: it leans into the scroll a little and settles back, so it never stands frozen while the page moves
-  sway += ((reduceMQ.matches ? 0 : Math.max(-PAIR.sway, Math.min(PAIR.sway, rotGap * 16))) - sway) * (1 - Math.exp(-dt * 6));
 
   // the CV text follows the country the scroll is in
   const ccNow = POINTS[baseAt(p)].cc;
@@ -1187,7 +1190,18 @@ function frame() {
   for (const { rig, role } of actors) {
     let bodyYaw, roll = 0;
     if (role === 'single') { if (opt.breath) rig.breath.update(t); rig.pivot.rotation.y = rot; bodyYaw = ((rot / DEG) % 360 + 540) % 360 - 180; }
-    else { bodyYaw = (role === 'swamp' ? PAIR.yawSwamp : PAIR.yawAndris) + sway; rig.pivot.rotation.y = bodyYaw * DEG; roll = role === 'swamp' ? PAIR.rollSwamp : PAIR.rollAndris; }
+    else {
+      /* the photo pair turns round with the page as ONE group around the middle between the two (like a turntable), so the pose with the arm over the shoulder never breaks;
+         each keeps his small lean inward, and the turn is counted from the moment they appear, so they come in facing the screen */
+      const sw = role === 'swamp', psc = PAIR.scale * pairK(), grp = rot - pairRot0;
+      const x0 = (sw ? -PAIR.gapS : PAIR.gapA) * psc, z0 = sw ? PAIR.swampZ : PAIR.andrisZ, cg = Math.cos(grp), sg = Math.sin(grp);
+      rig.pivot.position.set(x0 * cg + z0 * sg, 0, -x0 * sg + z0 * cg);
+      rig.pivot.scale.setScalar(psc * (sw ? PAIR.swampK : 1));
+      (sw ? shadow : shadow2).position.set(rig.pivot.position.x, 0.004, rig.pivot.position.z);
+      rig.pivot.rotation.y = (sw ? PAIR.yawSwamp : PAIR.yawAndris) * DEG + grp;
+      bodyYaw = ((((sw ? PAIR.yawSwamp : PAIR.yawAndris) + grp / DEG) % 360) + 540) % 360 - 180;
+      roll = sw ? PAIR.rollSwamp : PAIR.rollAndris;
+    }
     const facing = Math.min(1, Math.max(0, (150 - Math.abs(bodyYaw)) / 50));
     let yaw = 0, pitch = 0;
     if (opt.head) {
