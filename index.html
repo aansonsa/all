@@ -445,6 +445,7 @@ import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { createBreathing } from './breathe.js';
 import { createProps } from './props.js';
 import { createPhotoPose } from './photo.js';
+import { createNeck } from './neck.js';
 import { createCity } from './city.js';
 import { createUiPaint } from './uipaint.js';
 
@@ -803,7 +804,7 @@ function build(id) {
         breath: createBreathing(model),
         props: createProps(THREE, model),
         photo: createPhotoPose(THREE, model),
-        neckRest: bones.neck.quaternion.clone(), headRest: bones.Head.quaternion.clone(),
+        neck: createNeck(THREE, model),     // adds one bone and spreads the throat weights, so a head turn bends the whole neck
       };
       patchRig(rig); rigs[id] = rig; resolve(rig);
     }, reject);
@@ -811,21 +812,8 @@ function build(id) {
   cache.set(id, p); return p;
 }
 
-/* ---------- look-at: Head 60 percent, neck 40 percent, axes in character space ---------- */
-const AY = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
-const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), qd = new THREE.Quaternion(), qe = new THREE.Quaternion();
-function chain(root, obj, out, q) { root.getWorldQuaternion(q).invert(); obj.getWorldQuaternion(out); out.premultiply(q); return out; }
-function look(rig, yawDeg, pitchDeg, rollDeg) {
-  const { model, bones } = rig;
-  for (const [b, rest, k] of [[bones.neck, rig.neckRest, 0.4], [bones.Head, rig.headRest, 0.6]]) {
-    model.updateMatrixWorld(true);
-    chain(model, b.parent, qa, qb);
-    qc.setFromAxisAngle(AY, yawDeg * k * DEG); qd.setFromAxisAngle(AX, pitchDeg * k * DEG); qc.multiply(qd);
-    if (rollDeg) { qd.setFromAxisAngle(AZ, rollDeg * k * DEG); qc.multiply(qd); }
-    qe.copy(qa).invert().multiply(qc).multiply(qa);
-    b.quaternion.copy(qe).multiply(rest);
-  }
-}
+/* ---------- look-at: the turn is shared by three bones (neck, neckMid, Head), see neck.js ---------- */
+function look(rig, yawDeg, pitchDeg, rollDeg) { rig.neck.look(yawDeg, pitchDeg, rollDeg); }
 
 /* ---------- state ---------- */
 const opt = { head: true, breath: true, props: true, glitch: 0.5 };
@@ -1253,6 +1241,37 @@ window.cvTest = {
   setChannel, setPower,
 };
 resize(); renderSheet(); paintSteps(0); frame();
+</script>
+<script id="live-go">
+/* live only: the See next links start the same page curtain as the header links of the site (it falls from the top, the name of the page
+   sits in exclusion), then the page changes. If the site's curtain is missing, the header link is clicked, and if that fails the link opens normally. */
+(function(){
+  function slug(h){var s=(h||"").split("?")[0].split("#")[0].split("/").filter(Boolean);return s[s.length-1]||"";}
+  document.addEventListener("click",function(e){
+    if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;
+    if(!a)return;
+    var k=slug(a.getAttribute("href"));
+    if(k!=="portfolio"&&k!=="contacts")return;
+    e.preventDefault();
+    try{
+      var P=window.parent;
+      if(P&&P!==window&&P.document){
+        var pg=P.document.querySelector(".page.center-page"),
+            ls=pg?pg.querySelectorAll(".fixed-position-container a[href],.fixed-position-container-top a[href]"):[],n=null,i;
+        for(i=0;i<ls.length;i++){if(slug(ls[i].getAttribute("href"))===k){n=ls[i];break;}}
+        if(n){
+          if(P.__aaaPT&&P.__aaaPT.go(n,k,false,null))return;
+          P.__aaaTrGo=1;
+          try{n.click();}catch(x){P.__aaaTrGo=0;throw x;}
+          P.__aaaTrGo=0;
+          return;
+        }
+      }
+    }catch(err){}
+    try{(window.top||window).location.href=a.href;}catch(err2){window.location.href=a.href;}
+  },true);
+})();
 </script>
 
 </body></html>
