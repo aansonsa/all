@@ -235,8 +235,7 @@ export function createPlate(THREE, renderer, opts) {
           slope += cr.xy * cf;
           float crease = cr.z;
           // a little micro grain so the facets are not glass
-          float streak = 0.6 * vnoise(vec2(p.x * 9.0, p.y * 520.0) + 3.0) + 0.4 * vnoise(vec2(p.x * 3.0, p.y * 170.0) + 9.0);
-          slope += (vec2(fbm(p * 26.0 + 1.0), fbm(p * 26.0 + 8.0)) - 0.5) * 0.16 * (1.0 - uFaceGrain * punched) + vec2(0.0, (streak - 0.5) * 0.045);
+          slope += (vec2(fbm(p * 26.0 + 1.0), fbm(p * 26.0 + 8.0)) - 0.5) * 0.16 * (1.0 - uFaceGrain * punched) + (vec2(vnoise(p * 330.0 + 1.0), vnoise(p * 330.0 + 9.0)) - 0.5) * 0.05;       // a fine sandy tooth, the same in every direction: no brushing
           vec3 n = normalize(vec3(-slope, 1.0));
           n = normalize(n + vec3(tl * 0.10, 0.0));
           float z = m0 + (hs.r - 0.5) * K;
@@ -261,20 +260,23 @@ export function createPlate(THREE, renderer, opts) {
           // a real flashlight leaves a dark room: the soft glow dies faster than the beam itself, the glints a little slower
           float litS = 1.2 * lit * lit / (lit + 0.2);
           float litG = 1.07 * lit * lit / (lit + 0.07);
-          // ---- satin aluminium. The flashlight is the only real light: away from it the plate is a dark body and only a faint sky floor lets its outlines be read.
+          float cm0 = smoothstep(0.10, 0.22, uAmbient);                         // high contrast mode lights harder (power 1.3): keep the beam from washing out
+          litS *= 1.0 - 0.30 * cm0; litG *= 1.0 - 0.30 * cm0;
+          // ---- matte aluminium. The flashlight is the only real light: away from it the plate is a dark body and only a faint sky floor lets its outlines be read.
           vec3 v = vec3(0.0, 0.0, 1.0);
           vec3 hv = normalize(l + v);
           vec2 dl = hv.xy / hv.z - n.xy / n.z;
-          // brushed grain runs along x, so the highlight is longer across the grain (y): a tight glint and a soft wide glow
-          float g1 = exp(-(dl.x * dl.x) / 0.0060 - (dl.y * dl.y) / 0.0150);
-          float g2 = exp(-(dl.x * dl.x) / 0.2000 - (dl.y * dl.y) / 0.3600);
+          // a rough, matte surface scatters the beam: wide soft lobes in every direction, no tight glint
+          float dl2 = dl.x * dl.x + dl.y * dl.y;
+          float g1 = exp(-dl2 / 0.022);
+          float g2 = exp(-dl2 / 0.380);
           float nl = max(dot(n, l), 0.0);
           vec3 F = F0 + (1.0 - F0) * pow(1.0 - hv.z, 5.0);
-          // the brushing: fine grain lines, uneven from place to place, seen only where the beam lands
-          float gy = p.y * 780.0 + 2.4 * (vnoise(vec2(p.x * 2.5, p.y * 6.0) + 31.0) - 0.5);      // the lines wander a little and break off
-          float grain = 0.50 * vnoise(vec2(p.x * 9.0, gy)) + 0.30 * vnoise(vec2(p.x * 23.0, gy * 0.37 + 4.0)) + 0.20 * vnoise(vec2(p.x * 3.0, p.y * 210.0 + 9.0));
-          float gAmp = 0.45 + 0.95 * vnoise(vec2(p.x * 1.7, p.y * 2.3) + 40.0);              // brushed harder in some places than in others
-          float brush = 0.86 + 0.34 * gAmp * (0.45 * streak + 0.55 * grain);
+          // the tooth of the metal: a fine sandy grain and a slow cloudy mottle, neither has a direction
+          float sand = 0.5 * vnoise(p * 560.0 + 3.0) + 0.5 * vnoise(p * 1300.0 + 11.0);
+          float mottle = fbm(p * 16.0 + 7.0);
+          float cmx = smoothstep(0.10, 0.22, uAmbient);
+          float brush = 0.82 + 0.28 * sand + 0.20 * (1.0 - 0.7 * cmx) * (mottle - 0.5);
           vec3 beam = vec3(1.0, 0.975, 0.92);
           vec3 r = 2.0 * n.z * n - v;
           float env = studio(r);
@@ -284,17 +286,19 @@ export function createPlate(THREE, renderer, opts) {
           float contour = clamp(length(vec2(hr - hl, hup - hd)) * 4.0, 0.0, 1.0);
           float cm = smoothstep(0.10, 0.22, uAmbient);                           // high contrast mode (ambient 0.22): the floor comes up so the letters can be read without the flashlight
           float flr = uAmbient * (1.0 + 1.2 * hov);
-          vec3 metal = F * flr * ((0.16 + 0.55 * cm) * env * ao * brush + (0.55 + 0.60 * cm) * contour * (0.4 + 0.6 * env));
-          metal += F * cr.w * (uAmbient * 0.9 * (0.3 + env) + litS * 0.35);                  // ridges catch the light
-          // under the beam: a soft body of light, the glints, the broad glow
-          metal += F * litS * (0.22 * (0.45 + 0.55 * env) * ao + 0.12 * pow(nl, 1.5)) * brush;
-          metal += beam * F * (3.4 * g1 * litG + 0.34 * g2 * litS) * pow(nl, 0.6) * 1.5 * brush * mix(1.0, ao, 0.6);
-          // scratches catch light from any side, the cut edge is burnished, a few grains sparkle
+          float envFl = mix(env, 0.55, 0.65 * cm);                                // in high contrast mode the floor is flat, so no cloudy patches of the sky show
+          vec3 metal = F * flr * ((0.16 + 0.55 * cm) * envFl * ao * brush + (0.55 + 0.60 * cm) * contour * (0.4 + 0.6 * envFl));
+          metal += F * cr.w * (uAmbient * 0.6 * (0.3 + env) + litS * 0.38);                  // the ridges of the creases catch the light, a metal does
+          // under the beam: a soft body of light and two wide lobes, the relief shows as a gentle shading
+          metal += F * litS * (0.10 * (0.45 + 0.55 * env) * ao + 0.10 * pow(nl, 4.0)) * brush;
+          metal += beam * F * contour * litS * 0.30 * (0.5 + 0.5 * env);                       // the shoulders of the embossing catch a rim of light
+          metal += beam * F * (2.10 * g1 * litG + 0.46 * g2 * litS) * pow(nl, 0.6) * 1.5 * brush * mix(1.0, ao, 0.6);
+          metal += beam * F * pow(hash12(floor(p * 760.0) + 5.0), 45.0) * 0.20 * litG;      // the pits of the blasted metal catch a tiny spark of the beam
+          // a few faint scratches catch light from any side, the cut edge is worn a little brighter
           float scr = h0s.a;
-          metal += beam * scr * litG * 0.40 + vec3(scr) * uAmbient * 0.25;
+          metal += beam * scr * litG * 0.14 + vec3(scr) * uAmbient * 0.12;
           float edge = smoothstep(-0.014, -0.001, hs.b);
           metal += beam * F * edge * litG * 0.90 + F * edge * uAmbient * 1.0 * (0.4 + 0.6 * env);
-          metal += beam * pow(hash12(floor(p * 640.0)), 900.0) * litG * 1.0;
           col = mix(BG, metal, inside);
           col += (hash12(gl_FragCoord.xy) - 0.5) * (0.0035 + 0.010 * clamp(dot(metal, vec3(0.33)) * 3.0, 0.0, 1.0)) * inside;   // fine film grain on the metal only, quiet in the dark
         }
