@@ -13,7 +13,7 @@
   html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
   body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
   #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
-  /* real links on top of the plate: invisible, but focusable, readable by screen readers and clickable; the embossed text under them is the picture */
+  /* real links on top of the plate: invisible, but focusable, readable by screen readers and clickable; the stamped text under them is the picture */
   #links a { position: fixed; display: block; box-sizing: border-box; border-radius: 6px; color: transparent; text-decoration: none; -webkit-tap-highlight-color: transparent; outline: none; cursor: pointer; }
   #links a .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #links a:focus-visible { outline: 2px solid #f2f2f2; outline-offset: 2px; }
@@ -25,27 +25,32 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 <nav id="links" aria-label="Contacts and links"></nav>
 <noscript>
-  <p><a href="https://www.linkedin.com/in/andris-ansons-12a111322" style="color:#ddd">LinkedIn</a> · <a href="https://www.youtube.com/@Aansonsa" style="color:#ddd">YouTube</a></p>
+  <p>
+    <a href="https://www.linkedin.com/in/andris-ansons-12a111322" style="color:#ddd">LinkedIn</a> /
+    <a href="https://www.instagram.com/aaa.aaa.aaa.aaa.aaa.aaaaaa" style="color:#ddd">Instagram, creative</a> /
+    <a href="https://www.instagram.com/a.ansons.a" style="color:#ddd">Instagram, personal</a> /
+    <a href="https://www.youtube.com/@Aansonsa" style="color:#ddd">YouTube</a>
+  </p>
 </noscript>
 <script type="module">
 import * as THREE from 'three';
 import { createPlate } from './plate.js';
 
 /* ---------- the content: one row per link ---------- */
-/* the second Instagram goes here as soon as its handle is known (without the @), the row then appears by itself */
-const SECOND_INSTAGRAM = '';
+/* LinkedIn has no handle text on purpose; the two Instagram accounts carry a stamped tag */
 const LINKS = [
-  { name: 'LINKEDIN',  text: 'linkedin.com/in/andris-ansons-12a111322', url: 'https://www.linkedin.com/in/andris-ansons-12a111322', label: 'LinkedIn, linkedin.com/in/andris-ansons-12a111322' },
-  { name: 'INSTAGRAM', text: '@aaa.aaa.aaa.aaa.aaa.aaaaaa',             url: 'https://www.instagram.com/aaa.aaa.aaa.aaa.aaa.aaaaaa', label: 'Instagram, @aaa.aaa.aaa.aaa.aaa.aaaaaa' },
-  { name: 'YOUTUBE',   text: '@Aansonsa',                                 url: 'https://www.youtube.com/@Aansonsa', label: 'YouTube, @Aansonsa' },
+  { name: 'LINKEDIN',  tag: '',         text: '',                              url: 'https://www.linkedin.com/in/andris-ansons-12a111322', label: 'LinkedIn' },
+  { name: 'INSTAGRAM', tag: 'CREATIVE', text: '@aaa.aaa.aaa.aaa.aaa.aaaaaa',   url: 'https://www.instagram.com/aaa.aaa.aaa.aaa.aaa.aaaaaa', label: 'Instagram, creative account, @aaa.aaa.aaa.aaa.aaa.aaaaaa' },
+  { name: 'INSTAGRAM', tag: 'PERSONAL', text: '@a.ansons.a',                   url: 'https://www.instagram.com/a.ansons.a', label: 'Instagram, personal account, @a.ansons.a' },
+  { name: 'YOUTUBE',   tag: '',         text: '@Aansonsa',                     url: 'https://www.youtube.com/@Aansonsa', label: 'YouTube, @Aansonsa' },
 ];
 const NEXT = [
-  { name: 'PORTFOLIO', url: 'https://aansonsa.xyz/portfolio/', key: 'portfolio' },
-  { name: 'CV',        url: 'https://aansonsa.xyz/cv/',        key: 'cv' },
+  { name: 'PORTFOLIO', url: 'https://aansonsa.xyz/portfolio/', key: 'portfolio', label: 'Portfolio' },
+  { name: 'CV',        url: 'https://aansonsa.xyz/cv/',        key: 'cv',        label: 'CV' },
 ];
 const q = new URLSearchParams(location.search);
-const ig2 = (q.get('l2') || SECOND_INSTAGRAM || '').replace(/^@/, '');
-if (ig2) LINKS.splice(2, 0, { name: 'INSTAGRAM', text: '@' + ig2, url: 'https://www.instagram.com/' + ig2, label: 'Instagram, @' + ig2 });
+/* ?relief=sunk turns the letters from embossed (raised) into punched in (sunk); raised is the default */
+const RELIEF = q.get('relief') === 'sunk' ? 'sunk' : 'raised';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const contrast = matchMedia('(prefers-contrast: more)');
@@ -55,7 +60,7 @@ const coarse = matchMedia('(pointer: coarse)');
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
 renderer.setClearColor(0x050506, 1);
-const plate = createPlate(THREE, renderer);
+const plate = createPlate(THREE, renderer, { relief: RELIEF });
 const linksEl = document.getElementById('links');
 
 let W = 0, H = 0, DPR = 1, rect = { x: 0, y: 0, w: 0, h: 0 }, rows = [], nextRows = [], bakeScale = 1;
@@ -64,76 +69,233 @@ const maskCv = document.createElement('canvas'), mctx = maskCv.getContext('2d');
 const FONT_BIG = '"Anton", "Arial Narrow", Impact, sans-serif';
 const FONT_MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
 
-/* the layout in css px inside the plate; returns the row boxes (plate px) and draws the mask when asked */
-function layout(draw) {
-  const w = rect.w, h = rect.h, phone = w < 700, S = bakeScale;
-  const pad = Math.round(Math.max(18, Math.min(w * 0.04, 64)));
-  const bottom = phone ? 62 : 74;
-  const top = phone ? 18 : 22;
-  const avail = h - top - bottom;
-  const rowH = avail / LINKS.length;
-  const out = [], outN = [];
-  if (draw) { mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.fillStyle = '#000'; mctx.fillRect(0, 0, maskCv.width, maskCv.height); mctx.setTransform(S, 0, 0, S, 0, 0); mctx.fillStyle = '#fff'; mctx.strokeStyle = '#fff'; mctx.textBaseline = 'alphabetic'; }
+/* ---------- a hand struck stamp: every letter its own small mistake ---------- */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const grey = (g) => { const v = Math.round(Math.max(0, Math.min(1, g)) * 255); return 'rgb(' + v + ',' + v + ',' + v + ')'; };
+
+/* draws one run of text letter by letter into the mask; the grey level of a letter is how deep it was punched.
+   returns the extent of the run (before the group rotation) */
+function stampRun(str, x, base, size, font, rng, o) {
+  o = Object.assign({ rot: 4.2, dy: 0.05, dsz: 0.06, skew: 0.09, trk: 0, g0: 0.66, g1: 1.0, ghost: 0.16, align: 'left', wander: 0.022 }, o || {});
+  const ph = rng() * 6.283;
+  // small type keeps its shape: the hand's mistakes shrink with the size, and mono letters are struck a little heavier
+  const sm = Math.min(1, Math.max(0.16, (size - 12) / 36));
+  o.rot *= sm; o.dy *= sm; o.dsz *= sm; o.skew *= sm; o.ghost = size < 26 ? 0 : o.ghost * sm * sm; o.wander *= (0.5 + 0.5 * sm);
+  const bold = o.bold !== undefined ? o.bold : (/JetBrains|mono/i.test(font) ? (size < 22 ? 0.085 : 0.075) : 0);
+  mctx.font = font; mctx.textAlign = 'center'; mctx.textBaseline = 'alphabetic';
+  const chars = Array.from(str);
+  const adv = chars.map((c) => mctx.measureText(c).width);
+  const tr = size * o.trk;
+  const total = adv.reduce((a, b) => a + b, 0) + tr * (chars.length - 1);
+  let pen = o.align === 'right' ? x - total : o.align === 'center' ? x - total / 2 : x;
+  const x0 = pen, cap = size * 0.36;
+  const paint = (c, cx, cy, a, sz, sk, g) => {
+    mctx.save(); mctx.translate(cx, cy); mctx.rotate(a); mctx.transform(1, 0, sk, 1, 0, 0); mctx.scale(sz, sz);
+    mctx.fillStyle = grey(g); mctx.fillText(c, 0, cap);
+    if (bold > 0) { mctx.strokeStyle = grey(g); mctx.lineWidth = bold * size / sz; mctx.lineJoin = 'round'; mctx.strokeText(c, 0, cap); }
+    mctx.restore();
+  };
+  chars.forEach((c, i) => {
+    if (c !== ' ') {
+      const g = o.g0 + (o.g1 - o.g0) * rng();
+      const cx = pen + adv[i] / 2 + (rng() - 0.5) * size * 0.024;
+      const cy = base - cap + (rng() - 0.5) * 2 * size * o.dy + Math.sin(i * 0.8 + ph) * size * o.wander;
+      const thin = (c === 'I' || c === 'l' || c === '1' || c === 'V' || c === 'i') ? 0.55 : 1;      // thin strokes lean less so an I stays an I
+      const a = (rng() - 0.5) * 2 * o.rot * thin * Math.PI / 180, sz = 1 + (rng() - 0.5) * 2 * o.dsz, sk = (rng() - 0.5) * 2 * o.skew * thin;
+      if (rng() < o.ghost) paint(c, cx + (rng() - 0.5) * size * 0.05, cy + (rng() - 0.5) * size * 0.05, a + (rng() - 0.5) * 0.05, sz, sk, 0.56);   // a first, weaker strike a little off
+      paint(c, cx, cy, a, sz, sk, g);
+    }
+    pen += adv[i] + tr;
+  });
+  const asc = mctx.measureText('H').actualBoundingBoxAscent || size * 0.72;
+  return { x: x0, w: total, asc, base };
+}
+function measureRun(str, size, font, trk) {
+  mctx.font = font; const chars = Array.from(str);
+  return chars.reduce((a, c) => a + mctx.measureText(c).width, 0) + size * (trk || 0) * (chars.length - 1);
+}
+function capH(size, font) { mctx.font = font; return mctx.measureText('H').actualBoundingBoxAscent || size * 0.72; }
+/* rotate everything drawn inside fn about (px, py) */
+function turned(px, py, deg, fn) { mctx.save(); mctx.translate(px, py); mctx.rotate(deg * Math.PI / 180); mctx.translate(-px, -py); fn(); mctx.restore(); }
+/* a raised line with a hand's wobble: points every ~34 px, each a little off, the grey (depth) drifting */
+function wobbleLine(x1, y1, x2, y2, lw, rng, amp, g) {
+  const n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 34));
+  mctx.lineWidth = lw; mctx.lineCap = 'round'; mctx.lineJoin = 'round';
+  let prev = null;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, px = x1 + (x2 - x1) * t, py = y1 + (y2 - y1) * t + (rng() - 0.5) * 2 * amp;
+    if (prev) { mctx.strokeStyle = grey(g * (0.78 + 0.22 * rng())); mctx.beginPath(); mctx.moveTo(prev[0], prev[1]); mctx.lineTo(px, py); mctx.stroke(); }
+    prev = [px, py];
+  }
+}
+function arrow(cx, cy, s, lw, rng) {
+  mctx.strokeStyle = grey(0.92); mctx.lineWidth = lw; mctx.lineCap = 'butt'; mctx.lineJoin = 'miter';
+  mctx.save(); mctx.translate(cx, cy); mctx.rotate((rng() - 0.5) * 0.08);
+  mctx.beginPath(); mctx.moveTo(-s, s); mctx.lineTo(0, 0); mctx.moveTo(-s * 0.66, 0); mctx.lineTo(0, 0); mctx.lineTo(0, s * 0.66); mctx.stroke();
+  mctx.restore();
+}
+
+/* ---------- the layout, in css px inside the plate; everything is drawn into the mask ---------- */
+function layout() {
+  const w = rect.w, h = rect.h, S = bakeScale;
+  const narrow = w < 640;
+  const edge = plate.insetPx();                       // from the rect to the cut edge of the metal
+  const frameIn = edge + (narrow ? 9 : 12);           // the stamped border line
+  const pad = Math.round(Math.min(Math.max(frameIn + (narrow ? 16 : 26), w * 0.05), 84));
+  const bottom = narrow ? 118 : 128;
+  const top = frameIn + (narrow ? 12 : 18);
+  const rowH = (h - top - bottom) / LINKS.length;
+  const contentW = w - 2 * pad;
+  const rng = mulberry32(0x5eed1e);
+
+  mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalCompositeOperation = 'source-over'; mctx.fillStyle = '#000'; mctx.fillRect(0, 0, maskCv.width, maskCv.height);
+  mctx.setTransform(S, 0, 0, S, 0, 0); mctx.globalCompositeOperation = 'lighten';
+
+  // the border: a raised line close to the cut edge
+  {
+    const r = 11, x1 = frameIn, y1 = frameIn, x2 = w - frameIn, y2 = h - frameIn, lw = narrow ? 2.6 : 3.4;
+    wobbleLine(x1 + r, y1, x2 - r, y1, lw, rng, 0.7, 0.9); wobbleLine(x1 + r, y2, x2 - r, y2, lw, rng, 0.7, 0.9);
+    wobbleLine(x1, y1 + r, x1, y2 - r, lw, rng, 0.7, 0.9); wobbleLine(x2, y1 + r, x2, y2 - r, lw, rng, 0.7, 0.9);
+    mctx.strokeStyle = grey(0.9); mctx.lineWidth = lw; mctx.lineCap = 'round';
+    mctx.beginPath(); mctx.arc(x1 + r, y1 + r, r, Math.PI, Math.PI * 1.5); mctx.stroke();
+    mctx.beginPath(); mctx.arc(x2 - r, y1 + r, r, Math.PI * 1.5, Math.PI * 2); mctx.stroke();
+    mctx.beginPath(); mctx.arc(x2 - r, y2 - r, r, 0, Math.PI * 0.5); mctx.stroke();
+    mctx.beginPath(); mctx.arc(x1 + r, y2 - r, r, Math.PI * 0.5, Math.PI); mctx.stroke();
+  }
+
+  const outRows = [];
   LINKS.forEach((L, i) => {
-    const y0 = top + i * rowH, box = { x: pad - 10, y: y0 + 2, w: w - 2 * (pad - 10), h: rowH - 4 };
-    out.push(box);
-    if (!draw) return;
-    // the rule between rows: a thin raised line
-    if (i > 0) { mctx.fillRect(pad, y0 - 1, w - 2 * pad, 2); }
-    const nameSize = phone ? Math.min(rowH * 0.50, w * 0.17) : Math.min(rowH * 0.62, 118);
-    mctx.font = '400 ' + nameSize + 'px ' + FONT_BIG;
-    mctx.letterSpacing = '0px';
-    const base = y0 + rowH * (phone ? 0.58 : 0.70);
-    mctx.fillText(L.name, pad, base);
-    const sub = phone ? Math.max(12, Math.min(14.5, w * 0.038)) : Math.max(15, Math.min(26, rowH * 0.22));
-    mctx.font = '700 ' + sub + 'px ' + FONT_MONO;
-    if (phone) {
-      mctx.fillText(L.text, pad + 2, base + sub * 1.7);
+    const y0 = top + i * rowH, yc = y0 + rowH / 2;
+    outRows.push({ x: pad - 16, y: y0 + 3, w: w - 2 * (pad - 16), h: rowH - 6 });
+    // the rule between rows, struck slightly out of level
+    if (i > 0) turned(w / 2, y0, (rng() - 0.5) * 0.9, () => wobbleLine(pad, y0, w - pad, y0, narrow ? 2.6 : 4, rng, 0.8, 0.85));
+
+    // sizes
+    const longest = LINKS.reduce((m, l) => Math.max(m, l.text ? l.text.length : 0), 1);
+    const subBase = narrow ? Math.max(13, Math.min(18.5, contentW * 0.96 / (longest * 0.6))) : Math.max(20, Math.min(30, rowH * 0.185));
+    const nameSizeSide = Math.min(rowH * 0.60, 114);
+    const arrowS = narrow ? 11 : Math.max(13, subBase * 0.95);
+    // side by side when the name, the handle and the arrow fit in one line, otherwise stacked
+    mctx.font = '400 ' + nameSizeSide + 'px ' + FONT_BIG;
+    const nameWSide = measureRun(L.name, nameSizeSide, '400 ' + nameSizeSide + 'px ' + FONT_BIG, 0);
+    const handleW = L.text ? measureRun(L.text, subBase, '700 ' + subBase + 'px ' + FONT_MONO, 0) : 0;
+    const tagSize = narrow ? Math.max(14, subBase * 0.84) : Math.max(17, subBase * 0.78);
+    const tagW = L.tag ? measureRun(L.tag, tagSize, '700 ' + tagSize + 'px ' + FONT_MONO, 0.16) + tagSize * 1.5 : 0;
+    const rightW = Math.max(handleW, tagW);
+    const side = !narrow && (nameWSide + 48 + rightW + arrowS * 2.6 + 14 <= contentW);
+    const ax = w - pad - 4;
+
+    if (side) {
+      const nameSize = nameSizeSide, nf = '400 ' + nameSize + 'px ' + FONT_BIG, cap = capH(nameSize, nf);
+      const gr = (rng() - 0.5) * 3.4;
+      turned(pad + nameWSide / 2, yc, gr, () => stampRun(L.name, pad, yc + cap / 2 + (rng() - 0.5) * 3, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
+      if (L.text || L.tag) {
+        const hf = '700 ' + subBase + 'px ' + FONT_MONO, hcap = capH(subBase, hf), tf = '700 ' + tagSize + 'px ' + FONT_MONO, tcap = capH(tagSize, tf);
+        const rx = ax - arrowS * 1.5 - subBase * 0.9;                         // right edge of the right hand text
+        const tagBoxH = tagSize * 1.9, gap = subBase * 0.7;
+        const blockH = (L.tag ? tagBoxH + gap : 0) + hcap;
+        let ty = yc - blockH / 2;
+        turned(rx - rightW / 2, yc, (rng() - 0.5) * 3.4, () => {
+          if (L.tag) {
+            const bx = rx - tagW, by = ty, lw = Math.max(1.8, tagSize * 0.16);
+            mctx.strokeStyle = grey(0.88); mctx.lineWidth = lw; mctx.lineJoin = 'round';
+            mctx.beginPath(); mctx.roundRect(bx, by, tagW, tagBoxH, 3); mctx.stroke();
+            stampRun(L.tag, bx + tagW / 2, by + tagBoxH / 2 + tcap / 2, tagSize, tf, rng, { align: 'center', trk: 0.16, rot: 4.6, dy: 0.07, ghost: 0.1 });
+            ty += tagBoxH + gap;
+          }
+          if (L.text) stampRun(L.text, rx, ty + hcap, subBase, hf, rng, { align: 'right', rot: 4.6, dy: 0.07, wander: 0.03 });
+        });
+      }
+      arrow(ax - arrowS * 0.2, yc - arrowS * 0.5, arrowS, Math.max(2.4, subBase * 0.2), rng);
     } else {
-      const tw = mctx.measureText(L.text).width, ax = w - pad;
-      mctx.fillText(L.text, ax - tw - sub * 2.6, base - nameSize * 0.06);
-      // the arrow, drawn with strokes so it does not depend on a font glyph
-      const s2 = sub * 0.95, cx = ax - s2 * 0.2, cy = base - nameSize * 0.06 - sub * 0.34;
-      mctx.lineWidth = Math.max(2, sub * 0.2); mctx.lineCap = 'butt';
-      mctx.beginPath(); mctx.moveTo(cx - s2, cy + s2); mctx.lineTo(cx, cy); mctx.moveTo(cx - s2 * 0.62, cy); mctx.lineTo(cx, cy); mctx.lineTo(cx, cy + s2 * 0.62); mctx.stroke();
-    }
-    if (phone) {
-      const s2 = sub * 0.9, cx = w - pad - s2 * 0.1, cy = base - nameSize * 0.30;
-      mctx.lineWidth = Math.max(2, sub * 0.2);
-      mctx.beginPath(); mctx.moveTo(cx - s2, cy + s2); mctx.lineTo(cx, cy); mctx.moveTo(cx - s2 * 0.62, cy); mctx.lineTo(cx, cy); mctx.lineTo(cx, cy + s2 * 0.62); mctx.stroke();
+      // stacked: tag, then the name, then the handle, as one block centred in the row
+      const nameSize = narrow ? Math.min(rowH * 0.42, w * 0.165) : Math.min(rowH * 0.46, w * 0.12, 96);
+      const nf = '400 ' + nameSize + 'px ' + FONT_BIG, cap = capH(nameSize, nf);
+      const hf = '700 ' + subBase + 'px ' + FONT_MONO, hcap = capH(subBase, hf), tf = '700 ' + tagSize + 'px ' + FONT_MONO, tcap = capH(tagSize, tf);
+      const tagBoxH = tagSize * 1.9, gap = narrow ? 9 : 12;
+      const blockH = (L.tag ? tagBoxH + gap : 0) + cap + (L.text ? gap + hcap : 0);
+      let y = yc - blockH / 2;
+      if (L.tag) {
+        const bx = pad, by = y, lw = Math.max(1.8, tagSize * 0.16);
+        turned(bx, by, (rng() - 0.5) * 3.0, () => {
+          mctx.strokeStyle = grey(0.88); mctx.lineWidth = lw; mctx.lineJoin = 'round';
+          mctx.beginPath(); mctx.roundRect(bx, by, tagW, tagBoxH, 3); mctx.stroke();
+          stampRun(L.tag, bx + tagW / 2, by + tagBoxH / 2 + tcap / 2, tagSize, tf, rng, { align: 'center', trk: 0.16, rot: 4.6, dy: 0.07, ghost: 0.1 });
+        });
+        y += tagBoxH + gap;
+      }
+      turned(pad, y + cap / 2, (rng() - 0.5) * 3.0, () => stampRun(L.name, pad, y + cap, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
+      y += cap + gap;
+      if (L.text) turned(pad, y, (rng() - 0.5) * 3.0, () => stampRun(L.text, pad + 1, y + hcap, subBase, hf, rng, { rot: 4.6, dy: 0.07, wander: 0.03 }));
+      const arrowY = L.tag ? yc - blockH / 2 + tagBoxH + gap + cap / 2 : yc - blockH / 2 + cap / 2;
+      arrow(ax - arrowS * 0.2, arrowY - arrowS * 0.5, arrowS, Math.max(2.2, subBase * 0.2), rng);
     }
   });
-  // the bottom bar: See next
-  const by = h - bottom;
-  const ns = phone ? 13 : 17;
-  if (draw) { mctx.fillRect(pad, by, w - 2 * pad, 2); mctx.font = '700 ' + ns + 'px ' + FONT_MONO; }
-  let x = pad;
-  const baseY = by + bottom * 0.58;
-  if (draw) { mctx.fillText('SEE NEXT', x, baseY); }
-  const capW = draw ? mctx.measureText('SEE NEXT').width : ns * 0.62 * 8;
-  x += capW + ns * 2.2;
-  NEXT.forEach((N) => {
-    if (draw) mctx.font = '400 ' + (phone ? 25 : 32) + 'px ' + FONT_BIG;
-    const tw = draw ? mctx.measureText(N.name).width : N.name.length * 14;
-    if (draw) mctx.fillText(N.name, x, baseY + (phone ? 4 : 6));
-    outN.push({ x: x - 10, y: by + 8, w: tw + 20, h: bottom - 14 });
-    x += tw + (phone ? 28 : 44);
-  });
-  return { rows: out, next: outN, pad };
+
+  // the bottom bar: SEE NEXT, PORTFOLIO and CV, centred under a rule and between the rule and the border
+  const ruleY = h - bottom, floorY = h - frameIn, yc = (ruleY + floorY) / 2;
+  turned(w / 2, ruleY, (rng() - 0.5) * 0.9, () => wobbleLine(pad, ruleY, w - pad, ruleY, narrow ? 2.6 : 4, rng, 0.8, 0.85));
+  const ltrk = 0.14;
+  const outNext = [];
+  if (!narrow) {
+    // desktop: one line, SEE NEXT then the two links
+    const ns0 = 24, bs0 = 54, g1 = 36, g2 = 54;
+    const nf0 = '700 ' + ns0 + 'px ' + FONT_MONO, bf0 = '400 ' + bs0 + 'px ' + FONT_BIG;
+    const lw0 = measureRun('SEE NEXT', ns0, nf0, ltrk), pw0 = measureRun(NEXT[0].name, bs0, bf0, 0.01), cw0 = measureRun(NEXT[1].name, bs0, bf0, 0.01);
+    const total0 = lw0 + g1 + pw0 + g2 + cw0, k = Math.min(1, contentW / total0);
+    const ns = ns0 * k, bs = bs0 * k, nf1 = '700 ' + ns + 'px ' + FONT_MONO, bf1 = '400 ' + bs + 'px ' + FONT_BIG;
+    const lw1 = lw0 * k, pw1 = pw0 * k, cw1 = cw0 * k, totalW = total0 * k;
+    const gx1 = g1 * k, gx2 = g2 * k;
+    const bcap = capH(bs, bf1), ncap = capH(ns, nf1), bp = Math.min(16, gx2 / 2 - 1);
+    let x = (w - totalW) / 2;
+    turned(w / 2, yc, (rng() - 0.5) * 2.2, () => {
+      stampRun('SEE NEXT', x, yc + ncap / 2, ns, nf1, rng, { trk: ltrk, rot: 4.6, dy: 0.07 });
+      x += lw1 + gx1;
+      const xp = x; stampRun(NEXT[0].name, xp, yc + bcap / 2, bs, bf1, rng, { trk: 0.01, rot: 3.4, dy: 0.05, skew: 0.06 });
+      x += pw1 + gx2;
+      const xc = x; stampRun(NEXT[1].name, xc, yc + bcap / 2, bs, bf1, rng, { trk: 0.01, rot: 3.4, dy: 0.05, skew: 0.06 });
+      outNext.push({ x: xp - bp, y: yc - bcap / 2 - 16, w: pw1 + 2 * bp, h: bcap + 32 }, { x: xc - bp, y: yc - bcap / 2 - 16, w: cw1 + 2 * bp, h: bcap + 32 });
+    });
+  } else {
+    // phone: SEE NEXT on its own line above the two links, so nothing has to shrink to fit
+    const ns = 15, nf1 = '700 ' + ns + 'px ' + FONT_MONO;
+    const bs0 = 46, g2 = 34, bf0 = '400 ' + bs0 + 'px ' + FONT_BIG;
+    const pw0 = measureRun(NEXT[0].name, bs0, bf0, 0.01), cw0 = measureRun(NEXT[1].name, bs0, bf0, 0.01);
+    const k = Math.min(1, contentW / (pw0 + g2 + cw0));
+    const bs = bs0 * k, bf1 = '400 ' + bs + 'px ' + FONT_BIG, pw1 = pw0 * k, cw1 = cw0 * k, gx2 = g2 * k;
+    const bcap = capH(bs, bf1), ncap = capH(ns, nf1), lineGap = 14, bp = Math.min(14, gx2 / 2 - 1);
+    const y0 = yc - (ncap + lineGap + bcap) / 2, yb = y0 + ncap + lineGap + bcap;
+    const x0 = (w - (pw1 + gx2 + cw1)) / 2;
+    turned(w / 2, yc, (rng() - 0.5) * 2.0, () => {
+      stampRun('SEE NEXT', w / 2, y0 + ncap, ns, nf1, rng, { align: 'center', trk: ltrk, rot: 4.6, dy: 0.07 });
+      stampRun(NEXT[0].name, x0, yb, bs, bf1, rng, { trk: 0.01, rot: 3.4, dy: 0.05, skew: 0.06 });
+      stampRun(NEXT[1].name, x0 + pw1 + gx2, yb, bs, bf1, rng, { trk: 0.01, rot: 3.4, dy: 0.05, skew: 0.06 });
+      outNext.push({ x: x0 - bp, y: yb - bcap - 14, w: pw1 + 2 * bp, h: bcap + 28 }, { x: x0 + pw1 + gx2 - bp, y: yb - bcap - 14, w: cw1 + 2 * bp, h: bcap + 28 });
+    });
+  }
+  mctx.globalCompositeOperation = 'source-over';
+  return { rows: outRows, next: outNext, pad };
+}
+
+/* the bend moves the letters; the real links follow them */
+function bent(b) {
+  const c = plate.warpPx(b.x + b.w / 2, b.y + b.h / 2);
+  return { x: b.x + c.dx, y: b.y + c.dy, w: b.w, h: b.h };
 }
 
 function build() {
   W = Math.max(1, innerWidth); H = Math.max(1, innerHeight);
   DPR = Math.min(2, window.devicePixelRatio || 1);
   renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
-  const m = Math.round(Math.max(8, Math.min(Math.min(W, H) * 0.022, 22)));
+  const m = Math.round(Math.max(5, Math.min(Math.min(W, H) * 0.012, 12)));
   rect = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
-  bakeScale = Math.min(DPR * 1.0, 2048 / rect.w, 2048 / rect.h);
+  bakeScale = Math.min(Math.max(DPR, 1.5), 2560 / rect.w, 2560 / rect.h);
   maskCv.width = Math.round(rect.w * bakeScale); maskCv.height = Math.round(rect.h * bakeScale);
-  const L = layout(true);
-  rows = L.rows; nextRows = L.next;
-  plate.setSize(W, H); plate.setRect(rect.x, rect.y, rect.w, rect.h); plate.setMask(maskCv);
-  // the real links, over the embossed text
+  plate.setSize(W, H); plate.setRect(rect.x, rect.y, rect.w, rect.h);
+  const L = layout();
+  rows = L.rows.map(bent); nextRows = L.next.map(bent);
+  plate.setMask(maskCv, bakeScale);
+  // the real links, over the stamped text
   linksEl.textContent = '';
   const mk = (box, href, label, key) => {
     const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', label + ', opens in a new tab');
@@ -144,7 +306,7 @@ function build() {
   };
   window.__anchors = [];
   rows.forEach((b, i) => window.__anchors.push(mk(b, LINKS[i].url, LINKS[i].label)));
-  nextRows.forEach((b, i) => window.__anchors.push(mk(b, NEXT[i].url, NEXT[i].name === 'CV' ? 'CV' : 'Portfolio', NEXT[i].key)));
+  nextRows.forEach((b, i) => window.__anchors.push(mk(b, NEXT[i].url, NEXT[i].label, NEXT[i].key)));
   window.__anchors.forEach((a, i) => {
     const b = i < rows.length ? rows[i] : nextRows[i - rows.length];
     a._uv = { x: b.x / rect.w, y: b.y / rect.h, w: b.w / rect.w, h: b.h / rect.h };
@@ -159,11 +321,12 @@ function build() {
 /* ---------- light, tilt, loop ---------- */
 const light = { x: 0.5, y: 0.35, tx: 0.5, ty: 0.35 };
 let tilt = { x: 0, y: 0, tx: 0, ty: 0 }, power = 0, powerT = 1, hoverEl = null, hoverTarget = 0, hoverA = 0, lastMove = -1e9, pointerIn = false, raf = 0, t0 = performance.now();
-let lastShown = null;
 
 function plateUV(clientX, clientY) { return { x: (clientX - rect.x) / rect.w, y: (clientY - rect.y) / rect.h }; }
 function focusLight(a) { if (!a._uv) return; light.tx = a._uv.x + a._uv.w * 0.5; light.ty = a._uv.y + a._uv.h * 0.5; lastMove = performance.now(); pointerIn = true; }
 function onMove(e) {
+  // a pointer event can arrive before the first layout (W is still 0): 0 / 0 would make the tilt NaN for good and the sheet black
+  if (!(W > 0 && H > 0 && rect.w > 0) || !isFinite(e.clientX) || !isFinite(e.clientY)) return;
   const u = plateUV(e.clientX, e.clientY);
   light.tx = u.x; light.ty = u.y; lastMove = performance.now(); pointerIn = true;
   tilt.tx = Math.max(-1, Math.min(1, (e.clientX / W - 0.5) * 2)); tilt.ty = Math.max(-1, Math.min(1, (e.clientY / H - 0.5) * 2));
@@ -179,7 +342,9 @@ document.addEventListener('visibilitychange', kick);
 function step(now) {
   raf = 0;
   if (document.hidden) return;
-  const t = (now - t0) / 1000, dt = Math.min(0.1, (now - (step._p || now)) / 1000); step._p = now;
+  // never let a stray NaN live in the state: it would blank the whole sheet
+  if (!isFinite(tilt.x + tilt.y + tilt.tx + tilt.ty + light.x + light.y + light.tx + light.ty + power + hoverA)) { tilt = { x: 0, y: 0, tx: 0, ty: 0 }; light.x = light.tx = 0.5; light.y = light.ty = 0.4; power = 1; hoverA = 0; }
+  const t = (now - t0) / 1000, dt = Math.min(0.1, (now - (step._p || now)) / 1000) || 0; step._p = now;
   const idle = !pointerIn || now - lastMove > (coarse.matches ? 3500 : 6000);
   // with no pointer the light drifts over the plate by itself (still when motion is reduced)
   if (idle && !reduce.matches) { light.tx = 0.5 + 0.34 * Math.sin(t * 0.37) + 0.10 * Math.sin(t * 0.91 + 1.3); light.ty = 0.46 + 0.30 * Math.sin(t * 0.29 + 0.7) * Math.cos(t * 0.17); }
@@ -193,7 +358,7 @@ function step(now) {
   const tl = reduce.matches ? { x: 0, y: 0 } : { x: tilt.x, y: tilt.y };
   plate.update(t, {
     light: { x: light.x, y: light.y }, tilt: tl, power: contrast.matches ? 1.3 : power,
-    ambient: contrast.matches ? 0.22 : (idle ? 0.040 : 0.032), hover: hoverEl ? hoverEl._uv : null, hoverA,
+    ambient: contrast.matches ? 0.22 : (idle ? 0.060 : 0.050), hover: hoverEl ? hoverEl._uv : null, hoverA,
     steps: coarse.matches ? 7 : 10, lightZ: 0.22 + 0.04 * (power - 1),
   });
   plate.render();
@@ -209,10 +374,11 @@ window.cvPlate = {
   setLight(x, y, p) { light.tx = light.x = x; light.ty = light.y = y; pointerIn = true; lastMove = performance.now() + 60000; if (p != null) { power = powerT = p; } kick(); },
   setTilt(x, y) { tilt.tx = tilt.x = x; tilt.ty = tilt.y = y; kick(); },
   hover(i) { hoverEl = i == null ? null : window.__anchors[i]; hoverTarget = i == null ? 0 : 1; hoverA = hoverTarget; kick(); },
-  state() { return { W, H, rect, rows, nextRows, frames: window.__plateFrames || 0, floatRT: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') }; },
+  probe() { plate.render(); const gl = renderer.getContext(); const out = []; for (const [fx, fy] of [[0.5, 0.5], [0.2, 0.3], [0.05, 0.05], [0.9, 0.9]]) { const px = new Uint8Array(4); gl.readPixels(Math.round(fx * gl.drawingBufferWidth), Math.round(fy * gl.drawingBufferHeight), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); out.push(Array.from(px)); } return { out, err: gl.getError(), lost: gl.isContextLost(), dw: gl.drawingBufferWidth, dh: gl.drawingBufferHeight }; },
+  state() { return { W, H, rect, rows, nextRows, relief: RELIEF, frames: window.__plateFrames || 0, floatRT: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') }; },
 };
 
-/* ---------- start: wait for the fonts so the embossed letters are the real ones ---------- */
+/* ---------- start: wait for the fonts so the stamped letters are the real ones ---------- */
 (async () => {
   try { await Promise.race([Promise.all([document.fonts.load('400 100px Anton'), document.fonts.load('700 20px "JetBrains Mono"')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
   build();
