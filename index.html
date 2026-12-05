@@ -1287,5 +1287,25 @@ resize(); renderSheet(); paintSteps(0); frame();
   },true);
 })();
 </script>
+<script id="live-away">
+/* live only: the site's liquid blob follows the pointer on the main page. Once the pointer is inside the TV (this frame) the main page gets no more pointer events,
+   so the blob would stay frozen where the pointer went in. On the first pointer move inside the frame it is told the pointer has left (the same mouseleave the page already
+   listens to), so the blob fades out, and only the TV's own brush works here. When the pointer comes back out, the main page's own events bring the blob back. */
+(function(){
+  var inside=false;
+  function away(){
+    try{
+      var P=window.parent;
+      if(P&&P!==window&&P.document&&P.document.documentElement)P.document.documentElement.dispatchEvent(new MouseEvent("mouseleave"));
+    }catch(e){}
+  }
+  document.addEventListener("pointermove",function(e){
+    if(e.pointerType==="touch")return;
+    if(!inside){inside=true;away();}
+  },{passive:true,capture:true});
+  document.documentElement.addEventListener("mouseleave",function(){inside=false;});
+  window.addEventListener("blur",function(){inside=false;});
+})();
+</script>
 
 </body></html>
