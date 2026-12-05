@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Contacts and links</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>
+  :root { color-scheme: dark; --bg: #050506; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  body { position: fixed; inset: 0; -webkit-text-size-adjust: 100%; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  /* real links on top of the plate: invisible, but focusable, readable by screen readers and clickable; the embossed text under them is the picture */
+  #links a { position: fixed; display: block; box-sizing: border-box; border-radius: 6px; color: transparent; text-decoration: none; -webkit-tap-highlight-color: transparent; outline: none; cursor: pointer; }
+  #links a .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #links a:focus-visible { outline: 2px solid #f2f2f2; outline-offset: 2px; }
+  noscript { position: fixed; inset: 0; display: grid; place-items: center; color: #ddd; }
+  @media (prefers-contrast: more) { #links a:focus-visible { outline-width: 3px; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<nav id="links" aria-label="Contacts and links"></nav>
+<noscript>
+  <p><a href="https://www.linkedin.com/in/andris-ansons-12a111322" style="color:#ddd">LinkedIn</a> · <a href="https://www.youtube.com/@Aansonsa" style="color:#ddd">YouTube</a></p>
+</noscript>
+<script type="module">
+import * as THREE from 'three';
+import { createPlate } from './plate.js';
+
+/* ---------- the content: one row per link ---------- */
+/* the second Instagram goes here as soon as its handle is known (without the @), the row then appears by itself */
+const SECOND_INSTAGRAM = '';
+const LINKS = [
+  { name: 'LINKEDIN',  text: 'linkedin.com/in/andris-ansons-12a111322', url: 'https://www.linkedin.com/in/andris-ansons-12a111322', label: 'LinkedIn, linkedin.com/in/andris-ansons-12a111322' },
+  { name: 'INSTAGRAM', text: '@aaa.aaa.aaa.aaa.aaa.aaaaaa',             url: 'https://www.instagram.com/aaa.aaa.aaa.aaa.aaa.aaaaaa', label: 'Instagram, @aaa.aaa.aaa.aaa.aaa.aaaaaa' },
+  { name: 'YOUTUBE',   text: '@Aansonsa',                                 url: 'https://www.youtube.com/@Aansonsa', label: 'YouTube, @Aansonsa' },
+];
+const NEXT = [
+  { name: 'PORTFOLIO', url: 'https://aansonsa.xyz/portfolio/', key: 'portfolio' },
+  { name: 'CV',        url: 'https://aansonsa.xyz/cv/',        key: 'cv' },
+];
+const q = new URLSearchParams(location.search);
+const ig2 = (q.get('l2') || SECOND_INSTAGRAM || '').replace(/^@/, '');
+if (ig2) LINKS.splice(2, 0, { name: 'INSTAGRAM', text: '@' + ig2, url: 'https://www.instagram.com/' + ig2, label: 'Instagram, @' + ig2 });
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const contrast = matchMedia('(prefers-contrast: more)');
+const coarse = matchMedia('(pointer: coarse)');
+
+/* ---------- renderer and plate ---------- */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+renderer.setClearColor(0x050506, 1);
+const plate = createPlate(THREE, renderer);
+const linksEl = document.getElementById('links');
+
+let W = 0, H = 0, DPR = 1, rect = { x: 0, y: 0, w: 0, h: 0 }, rows = [], nextRows = [], bakeScale = 1;
+const maskCv = document.createElement('canvas'), mctx = maskCv.getContext('2d');
+
+const FONT_BIG = '"Anton", "Arial Narrow", Impact, sans-serif';
+const FONT_MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
+
+/* the layout in css px inside the plate; returns the row boxes (plate px) and draws the mask when asked */
+function layout(draw) {
+  const w = rect.w, h = rect.h, phone = w < 700, S = bakeScale;
+  const pad = Math.round(Math.max(18, Math.min(w * 0.04, 64)));
+  const bottom = phone ? 62 : 74;
+  const top = phone ? 18 : 22;
+  const avail = h - top - bottom;
+  const rowH = avail / LINKS.length;
+  const out = [], outN = [];
+  if (draw) { mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.fillStyle = '#000'; mctx.fillRect(0, 0, maskCv.width, maskCv.height); mctx.setTransform(S, 0, 0, S, 0, 0); mctx.fillStyle = '#fff'; mctx.strokeStyle = '#fff'; mctx.textBaseline = 'alphabetic'; }
+  LINKS.forEach((L, i) => {
+    const y0 = top + i * rowH, box = { x: pad - 10, y: y0 + 2, w: w - 2 * (pad - 10), h: rowH - 4 };
+    out.push(box);
+    if (!draw) return;
+    // the rule between rows: a thin raised line
+    if (i > 0) { mctx.fillRect(pad, y0 - 1, w - 2 * pad, 2); }
+    const nameSize = phone ? Math.min(rowH * 0.50, w * 0.17) : Math.min(rowH * 0.62, 118);
+    mctx.font = '400 ' + nameSize + 'px ' + FONT_BIG;
+    mctx.letterSpacing = '0px';
+    const base = y0 + rowH * (phone ? 0.58 : 0.70);
+    mctx.fillText(L.name, pad, base);
+    const sub = phone ? Math.max(12, Math.min(14.5, w * 0.038)) : Math.max(15, Math.min(26, rowH * 0.22));
+    mctx.font = '700 ' + sub + 'px ' + FONT_MONO;
+    if (phone) {
+      mctx.fillText(L.text, pad + 2, base + sub * 1.7);
+    } else {
+      const tw = mctx.measureText(L.text).width, ax = w - pad;
+      mctx.fillText(L.text, ax - tw - sub * 2.6, base - nameSize * 0.06);
+      // the arrow, drawn with strokes so it does not depend on a font glyph
+      const s2 = sub * 0.95, cx = ax - s2 * 0.2, cy = base - nameSize * 0.06 - sub * 0.34;
+      mctx.lineWidth = Math.max(2, sub * 0.2); mctx.lineCap = 'butt';
+      mctx.beginPath(); mctx.moveTo(cx - s2, cy + s2); mctx.lineTo(cx, cy); mctx.moveTo(cx - s2 * 0.62, cy); mctx.lineTo(cx, cy); mctx.lineTo(cx, cy + s2 * 0.62); mctx.stroke();
+    }
+    if (phone) {
+      const s2 = sub * 0.9, cx = w - pad - s2 * 0.1, cy = base - nameSize * 0.30;
+      mctx.lineWidth = Math.max(2, sub * 0.2);
+      mctx.beginPath(); mctx.moveTo(cx - s2, cy + s2); mctx.lineTo(cx, cy); mctx.moveTo(cx - s2 * 0.62, cy); mctx.lineTo(cx, cy); mctx.lineTo(cx, cy + s2 * 0.62); mctx.stroke();
+    }
+  });
+  // the bottom bar: See next
+  const by = h - bottom;
+  const ns = phone ? 13 : 17;
+  if (draw) { mctx.fillRect(pad, by, w - 2 * pad, 2); mctx.font = '700 ' + ns + 'px ' + FONT_MONO; }
+  let x = pad;
+  const baseY = by + bottom * 0.58;
+  if (draw) { mctx.fillText('SEE NEXT', x, baseY); }
+  const capW = draw ? mctx.measureText('SEE NEXT').width : ns * 0.62 * 8;
+  x += capW + ns * 2.2;
+  NEXT.forEach((N) => {
+    if (draw) mctx.font = '400 ' + (phone ? 25 : 32) + 'px ' + FONT_BIG;
+    const tw = draw ? mctx.measureText(N.name).width : N.name.length * 14;
+    if (draw) mctx.fillText(N.name, x, baseY + (phone ? 4 : 6));
+    outN.push({ x: x - 10, y: by + 8, w: tw + 20, h: bottom - 14 });
+    x += tw + (phone ? 28 : 44);
+  });
+  return { rows: out, next: outN, pad };
+}
+
+function build() {
+  W = Math.max(1, innerWidth); H = Math.max(1, innerHeight);
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
+  const m = Math.round(Math.max(8, Math.min(Math.min(W, H) * 0.022, 22)));
+  rect = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+  bakeScale = Math.min(DPR * 1.0, 2048 / rect.w, 2048 / rect.h);
+  maskCv.width = Math.round(rect.w * bakeScale); maskCv.height = Math.round(rect.h * bakeScale);
+  const L = layout(true);
+  rows = L.rows; nextRows = L.next;
+  plate.setSize(W, H); plate.setRect(rect.x, rect.y, rect.w, rect.h); plate.setMask(maskCv);
+  // the real links, over the embossed text
+  linksEl.textContent = '';
+  const mk = (box, href, label, key) => {
+    const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', label + ', opens in a new tab');
+    if (key) { a.target = '_top'; a.removeAttribute('rel'); a.dataset.go = key; a.setAttribute('aria-label', label); }
+    a.style.left = (rect.x + box.x) + 'px'; a.style.top = (rect.y + box.y) + 'px'; a.style.width = box.w + 'px'; a.style.height = box.h + 'px';
+    const s = document.createElement('span'); s.className = 'sr'; s.textContent = label; a.appendChild(s);
+    linksEl.appendChild(a); return a;
+  };
+  window.__anchors = [];
+  rows.forEach((b, i) => window.__anchors.push(mk(b, LINKS[i].url, LINKS[i].label)));
+  nextRows.forEach((b, i) => window.__anchors.push(mk(b, NEXT[i].url, NEXT[i].name === 'CV' ? 'CV' : 'Portfolio', NEXT[i].key)));
+  window.__anchors.forEach((a, i) => {
+    const b = i < rows.length ? rows[i] : nextRows[i - rows.length];
+    a._uv = { x: b.x / rect.w, y: b.y / rect.h, w: b.w / rect.w, h: b.h / rect.h };
+    a.addEventListener('pointerenter', () => { hoverEl = a; hoverTarget = 1; kick(); });
+    a.addEventListener('pointerleave', () => { if (hoverEl === a) hoverTarget = 0; });
+    a.addEventListener('focus', () => { hoverEl = a; hoverTarget = 1; focusLight(a); kick(); });
+    a.addEventListener('blur', () => { if (hoverEl === a) hoverTarget = 0; kick(); });
+  });
+  kick();
+}
+
+/* ---------- light, tilt, loop ---------- */
+const light = { x: 0.5, y: 0.35, tx: 0.5, ty: 0.35 };
+let tilt = { x: 0, y: 0, tx: 0, ty: 0 }, power = 0, powerT = 1, hoverEl = null, hoverTarget = 0, hoverA = 0, lastMove = -1e9, pointerIn = false, raf = 0, t0 = performance.now();
+let lastShown = null;
+
+function plateUV(clientX, clientY) { return { x: (clientX - rect.x) / rect.w, y: (clientY - rect.y) / rect.h }; }
+function focusLight(a) { if (!a._uv) return; light.tx = a._uv.x + a._uv.w * 0.5; light.ty = a._uv.y + a._uv.h * 0.5; lastMove = performance.now(); pointerIn = true; }
+function onMove(e) {
+  const u = plateUV(e.clientX, e.clientY);
+  light.tx = u.x; light.ty = u.y; lastMove = performance.now(); pointerIn = true;
+  tilt.tx = Math.max(-1, Math.min(1, (e.clientX / W - 0.5) * 2)); tilt.ty = Math.max(-1, Math.min(1, (e.clientY / H - 0.5) * 2));
+  kick();
+}
+addEventListener('pointermove', onMove, { passive: true });
+addEventListener('pointerdown', (e) => { onMove(e); powerT = 1.25; kick(); }, { passive: true });
+addEventListener('pointerup', () => { powerT = 1; kick(); }, { passive: true });
+document.documentElement.addEventListener('mouseleave', () => { pointerIn = false; lastMove = performance.now(); kick(); });
+addEventListener('resize', () => { clearTimeout(build._t); build._t = setTimeout(build, 120); });
+document.addEventListener('visibilitychange', kick);
+
+function step(now) {
+  raf = 0;
+  if (document.hidden) return;
+  const t = (now - t0) / 1000, dt = Math.min(0.1, (now - (step._p || now)) / 1000); step._p = now;
+  const idle = !pointerIn || now - lastMove > (coarse.matches ? 3500 : 6000);
+  // with no pointer the light drifts over the plate by itself (still when motion is reduced)
+  if (idle && !reduce.matches) { light.tx = 0.5 + 0.34 * Math.sin(t * 0.37) + 0.10 * Math.sin(t * 0.91 + 1.3); light.ty = 0.46 + 0.30 * Math.sin(t * 0.29 + 0.7) * Math.cos(t * 0.17); }
+  if (idle) { tilt.tx = 0.35 * Math.sin(t * 0.23); tilt.ty = 0.25 * Math.cos(t * 0.31); }
+  const f = reduce.matches ? 1 : 1 - Math.exp(-dt * (idle ? 3 : 11));
+  light.x += (light.tx - light.x) * f; light.y += (light.ty - light.y) * f;
+  const ft = reduce.matches ? 1 : 1 - Math.exp(-dt * 5);
+  tilt.x += (tilt.tx - tilt.x) * ft; tilt.y += (tilt.ty - tilt.y) * ft;
+  power += (powerT - power) * (1 - Math.exp(-dt * 8));
+  hoverA += (hoverTarget - hoverA) * (1 - Math.exp(-dt * 12));
+  const tl = reduce.matches ? { x: 0, y: 0 } : { x: tilt.x, y: tilt.y };
+  plate.update(t, {
+    light: { x: light.x, y: light.y }, tilt: tl, power: contrast.matches ? 1.3 : power,
+    ambient: contrast.matches ? 0.22 : (idle ? 0.040 : 0.032), hover: hoverEl ? hoverEl._uv : null, hoverA,
+    steps: coarse.matches ? 7 : 10, lightZ: 0.22 + 0.04 * (power - 1),
+  });
+  plate.render();
+  window.__plateFrames = (window.__plateFrames || 0) + 1;
+  // keep drawing while anything moves; a still pointer on a still plate lets the loop sleep
+  const moving = Math.abs(light.tx - light.x) > 0.0006 || Math.abs(light.ty - light.y) > 0.0006 || Math.abs(tilt.tx - tilt.x) > 0.002 || Math.abs(tilt.ty - tilt.y) > 0.002 || Math.abs(powerT - power) > 0.003 || Math.abs(hoverTarget - hoverA) > 0.004;
+  if (moving || (idle && !reduce.matches)) raf = requestAnimationFrame(step);
+}
+function kick() { if (!raf) raf = requestAnimationFrame(step); }
+
+/* test hooks, harmless on the live page */
+window.cvPlate = {
+  setLight(x, y, p) { light.tx = light.x = x; light.ty = light.y = y; pointerIn = true; lastMove = performance.now() + 60000; if (p != null) { power = powerT = p; } kick(); },
+  setTilt(x, y) { tilt.tx = tilt.x = x; tilt.ty = tilt.y = y; kick(); },
+  hover(i) { hoverEl = i == null ? null : window.__anchors[i]; hoverTarget = i == null ? 0 : 1; hoverA = hoverTarget; kick(); },
+  state() { return { W, H, rect, rows, nextRows, frames: window.__plateFrames || 0, floatRT: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') }; },
+};
+
+/* ---------- start: wait for the fonts so the embossed letters are the real ones ---------- */
+(async () => {
+  try { await Promise.race([Promise.all([document.fonts.load('400 100px Anton'), document.fonts.load('700 20px "JetBrains Mono"')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
+  build();
+  window.__plateReady = true;
+})();
+
+/* the See next links start the site's page curtain (see the CV page for the same hand-over), then fall back to a plain navigation */
+(function () {
+  function slug(h) { var s = (h || '').split('?')[0].split('#')[0].split('/').filter(Boolean); return s[s.length - 1] || ''; }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[data-go]') : null;
+    if (!a) return;
+    var k = a.getAttribute('data-go');
+    e.preventDefault();
+    try {
+      var P = window.parent;
+      if (P && P !== window && P.document) {
+        var pg = P.document.querySelector('.page.center-page'),
+            ls = pg ? pg.querySelectorAll('.fixed-position-container a[href],.fixed-position-container-top a[href]') : [], n = null, i;
+        for (i = 0; i < ls.length; i++) { if (slug(ls[i].getAttribute('href')) === k) { n = ls[i]; break; } }
+        if (n) {
+          if (P.__aaaPT && P.__aaaPT.go(n, k, false, null)) return;
+          P.__aaaTrGo = 1;
+          try { n.click(); } catch (x) { P.__aaaTrGo = 0; throw x; }
+          P.__aaaTrGo = 0;
+          return;
+        }
+      }
+    } catch (err) {}
+    try { (window.top || window).location.href = a.href; } catch (err2) { window.location.href = a.href; }
+  }, true);
+})();
+
+/* the site's liquid blob follows the pointer on the main page; inside this frame it must not stay frozen on the edge, so it is told the pointer has left (see the CV page) */
+(function () {
+  var inside = false;
+  function away() { try { var P = window.parent; if (P && P !== window && P.document && P.document.documentElement) P.document.documentElement.dispatchEvent(new MouseEvent('mouseleave')); } catch (e) {} }
+  document.addEventListener('pointermove', function (e) { if (e.pointerType === 'touch') return; if (!inside) { inside = true; away(); } }, { passive: true, capture: true });
+  document.documentElement.addEventListener('mouseleave', function () { inside = false; });
+  window.addEventListener('blur', function () { inside = false; });
+})();
+</script>
+</body>
+</html>
