@@ -245,28 +245,62 @@ for (let i = 0; i < 9; i++) { const c = mkCanvas(240, 150), x = c.getContext('2d
   frames.push(c); }
 const grainCv = mkCanvas(256, 256); (function () { const x = grainCv.getContext('2d'), d = x.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { const v = 110 + rnd() * 90; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); })();
 function drawPortfolio(x, t, hov) {
-  x.fillStyle = '#050506'; x.fillRect(0, 0, 1024, 576);
+  x.globalCompositeOperation = 'source-over'; x.fillStyle = '#050506'; x.fillRect(0, 0, 1024, 576);
   for (let r = 0; r < 3; r++) { const dir = r % 2 ? -1 : 1, off = ((t * 38 * dir) % 255 + 255) % 255 - 255; for (let i = 0; i < 6; i++) x.drawImage(frames[(i + r * 3) % 9], off + i * 255, 40 + r * 178, 240, 150); }
-  x.fillStyle = 'rgba(0,0,0,.66)'; x.fillRect(0, 196, 1024, 190); // a dark band so the word stays readable over the frames
-  x.fillStyle = '#f6f6f8'; x.textBaseline = 'middle'; x.textAlign = 'left';
-  let fs = 150; x.font = fs + 'px ' + FONT; const w = x.measureText('PORTFOLIO').width; fs = Math.floor(fs * 900 / w); x.font = fs + 'px ' + FONT; x.fillText('PORTFOLIO', 56, 292);
-  x.fillStyle = hov > 0.5 ? '#FF2BD6' : '#f6f6f8'; x.fillRect(56, 470, 150 + 60 * Math.sin(t * 1.3), 8); // the accent shows only while the board is hovered or focused
+  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, 196, 1024, 190); // a dark band under the word, so the exclusion stays readable over the frames
+  x.textBaseline = 'middle'; x.textAlign = 'center'; let fs = 150; x.font = fs + 'px ' + FONT; const w = x.measureText('PORTFOLIO').width; fs = Math.floor(fs * 900 / w); x.font = fs + 'px ' + FONT;
+  x.globalCompositeOperation = 'difference'; x.fillStyle = '#fff'; x.fillText('PORTFOLIO', 512, 292); x.globalCompositeOperation = 'source-over';
+  const bw = 150 + 60 * Math.sin(t * 1.3); x.fillStyle = hov > 0.5 ? '#FF2BD6' : '#f6f6f8'; x.fillRect(512 - bw / 2, 470, bw, 8); // the accent shows only while the board is hovered or focused
+}
+// the TV of the CV page: its own frame picture cut in nine, a screen with the character, scan lines, and CV in exclusion
+const tvFrame = new Image(), tvScreen = new Image(); tvFrame.crossOrigin = tvScreen.crossOrigin = 'anonymous'; tvFrame.src = 'shots/tv_frame.webp'; tvScreen.src = 'shots/cv_tv.jpg';
+function nine(x, img, dw, dh, sl, sr, st, sb, k) {
+  const w = img.naturalWidth, h = img.naturalHeight, l = sl * k, r = sr * k, tp = st * k, bt = sb * k;
+  const cols = [[0, sl, 0, l], [sl, w - sl - sr, l, dw - l - r], [w - sr, sr, dw - r, r]], rows = [[0, st, 0, tp], [st, h - st - sb, tp, dh - tp - bt], [h - sb, sb, dh - bt, bt]];
+  rows.forEach((ro, j) => cols.forEach((co, i) => { if (i === 1 && j === 1) return; x.drawImage(img, co[0], ro[0], co[1], ro[1], co[2], ro[2], co[3], ro[3]); }));
 }
 function drawCV(x, t) {
-  x.fillStyle = '#e6e6e9'; x.fillRect(0, 0, 1024, 576);
-  x.fillStyle = '#0a0a0b'; x.textBaseline = 'top'; x.textAlign = 'left'; x.font = '300px ' + FONT; x.fillText('CV', 50, 30);
-  for (let i = 0; i < 14; i++) { const y = ((i * 44 - t * 24) % 616 + 616) % 616 - 20, w = 140 + ((i * 97) % 260); x.fillStyle = 'rgba(10,10,11,' + (i % 3 ? 0.55 : 0.9) + ')'; x.fillRect(560, y, w, 14); x.fillRect(560, y + 22, w * 0.6, 8); }
-  x.fillStyle = 'rgba(0,0,0,.07)'; for (let y = 0; y < 576; y += 4) x.fillRect(0, y, 1024, 1);
-  if (Math.floor(t * 2) % 2) { x.fillStyle = '#0a0a0b'; x.fillRect(50, 380, 26, 8); }
+  const L = 57, T = 56, Rg = 59, Bm = 108, SW = 1024 - L - Rg, SH = 576 - T - Bm;
+  x.globalCompositeOperation = 'source-over'; x.fillStyle = '#050606'; x.fillRect(0, 0, 1024, 576);
+  x.save(); x.beginPath(); x.rect(L, T, SW, SH); x.clip();
+  if (tvScreen.complete && tvScreen.naturalWidth) { const gl = Math.floor(t * 1.6) % 7 === 0 ? Math.sin(t * 47) * 7 : 0; x.drawImage(tvScreen, L - 8 + gl, T - 8, SW + 16, SH + 16); }
+  x.fillStyle = 'rgba(0,0,0,.24)'; for (let y = T; y < T + SH; y += 3) x.fillRect(L, y, SW, 1); // scan lines
+  const by = T + ((t * 64) % (SH + 120)) - 60, bg = x.createLinearGradient(0, by - 45, 0, by + 45); bg.addColorStop(0, 'rgba(255,255,255,0)'); bg.addColorStop(0.5, 'rgba(255,255,255,.09)'); bg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = bg; x.fillRect(L, by - 45, SW, 90); // the rolling bar
+  x.globalAlpha = 0.09; x.drawImage(grainCv, 0, 0, 256, 256, L, T, SW, SH); x.globalAlpha = 1;
+  const vg = x.createRadialGradient(512, T + SH / 2, 100, 512, T + SH / 2, 560); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = vg; x.fillRect(L, T, SW, SH);
+  x.fillStyle = 'rgba(0,0,0,.34)'; x.fillRect(L, T, SW, SH); // the screen a little darker, so the word in exclusion stands out
+  x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '380px ' + FONT; x.globalCompositeOperation = 'difference'; x.fillStyle = '#fff'; x.fillText('CV', 512, T + SH / 2 + 12); x.globalCompositeOperation = 'source-over';
+  const gg = x.createLinearGradient(L, T, L + SW * 0.7, T + SH); gg.addColorStop(0, 'rgba(255,255,255,.10)'); gg.addColorStop(0.35, 'rgba(255,255,255,0)'); x.fillStyle = gg; x.fillRect(L, T, SW, SH); // a little glare on the glass
+  x.restore();
+  if (tvFrame.complete && tvFrame.naturalWidth) nine(x, tvFrame, 1024, 576, 95, 98, 93, 180, 0.6);
+  else { x.strokeStyle = '#a49b84'; x.lineWidth = 26; x.strokeRect(13, 13, 998, 550); }
 }
+// the Links board: a dark crumpled metal plate (made once), a roaming light, the words engraved and in exclusion
+const plateTex = mkCanvas(1024, 576);
+(function () { // made once at half size and then stretched; facets of two sizes on a warped grid, dark creases between them, lit from the upper left
+  const w = 512, h = 288, t = mkCanvas(w, h), tx = t.getContext('2d'), id = tx.createImageData(w, h), rn = mulberry(777), V = new Float32Array(w * h);
+  function warpField(cell) { const gw = Math.ceil(w / cell) + 2, gh = Math.ceil(h / cell) + 2, g = new Float32Array(gw * gh); for (let i = 0; i < g.length; i++) g[i] = rn() * 2 - 1; return (i, j) => { const fx = i / cell, fy = j / cell, ix = fx | 0, iy = fy | 0, a = fx - ix, b = fy - iy, sx = a * a * (3 - 2 * a), sy = b * b * (3 - 2 * b); return g[iy * gw + ix] * (1 - sx) * (1 - sy) + g[iy * gw + ix + 1] * sx * (1 - sy) + g[(iy + 1) * gw + ix] * (1 - sx) * sy + g[(iy + 1) * gw + ix + 1] * sx * sy; }; }
+  const wx = warpField(75), wy = warpField(75), wx2 = warpField(28), wy2 = warpField(28);
+  function layer(cs, weight, creaseW, warpA) {
+    const gw = Math.ceil(w / cs) + 4, gh = Math.ceil(h / cs) + 4, n = gw * gh, px = new Float32Array(n), py = new Float32Array(n), sh = new Float32Array(n), gx = new Float32Array(n), gy = new Float32Array(n);
+    for (let cj = 0; cj < gh; cj++) for (let ci = 0; ci < gw; ci++) { const k = cj * gw + ci; px[k] = (ci - 2 + rn()) * cs; py[k] = (cj - 2 + rn()) * cs; sh[k] = rn() - 0.5; gx[k] = (rn() - 0.5) * 0.9 / cs; gy[k] = (rn() - 0.5) * 0.9 / cs; }
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const ii = i + warpA * (wx(i, j) + 0.5 * wx2(i, j)), jj = j + warpA * (wy(i, j) + 0.5 * wy2(i, j)), ci = Math.floor(ii / cs) + 2, cj = Math.floor(jj / cs) + 2; let d1 = 1e9, d2 = 1e9, bk = 0;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const k = (cj + b) * gw + ci + a; if (k < 0 || k >= n) continue; const dx = px[k] - ii, dy = py[k] - jj, d = Math.sqrt(dx * dx + dy * dy); if (d < d1) { d2 = d1; d1 = d; bk = k; } else if (d < d2) d2 = d; }
+      let v = sh[bk] * 0.5 + gx[bk] * (ii - px[bk]) + gy[bk] * (jj - py[bk]); v -= (1 - Math.min(1, (d2 - d1) / creaseW)) * 0.22; V[j * w + i] += v * weight;
+    }
+  }
+  layer(60, 1, 3.5, 22); layer(23, 0.5, 2, 8);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let v = 0.24 + V[j * w + i] * 0.42 + (rn() - 0.5) * 0.04; v = Math.max(0.03, Math.min(0.62, v)) * 255; const p = (j * w + i) * 4; id.data[p] = v * 0.96; id.data[p + 1] = v; id.data[p + 2] = v * 1.05; id.data[p + 3] = 255; }
+  tx.putImageData(id, 0, 0); const px2 = plateTex.getContext('2d'); px2.imageSmoothingEnabled = true; px2.drawImage(t, 0, 0, 1024, 576);
+})();
 function drawLinks(x, t) {
-  const g = x.createLinearGradient(0, 0, 1024, 576); g.addColorStop(0, '#b4b6ba'); g.addColorStop(0.5, '#8b8d92'); g.addColorStop(1, '#a3a5aa'); x.fillStyle = g; x.fillRect(0, 0, 1024, 576);
-  x.globalAlpha = 0.28; x.drawImage(grainCv, 0, 0, 1024, 576); x.globalAlpha = 1;
-  x.textBaseline = 'middle'; x.textAlign = 'left'; let fs = 190; x.font = fs + 'px ' + FONT;
-  const lines = ['LINKS &', 'CONTACTS']; fs = Math.floor(fs * 880 / x.measureText('CONTACTS').width); x.font = fs + 'px ' + FONT;
-  lines.forEach((s, i) => { const y = 200 + i * (fs * 0.95); x.fillStyle = 'rgba(255,255,255,.65)'; x.fillText(s, 60, y + 3); x.fillStyle = 'rgba(8,9,11,.95)'; x.fillText(s, 60, y); });
-  const lx = 512 + Math.sin(t * 0.7) * 380, ly = 288 + Math.cos(t * 0.5) * 160, rg = x.createRadialGradient(lx, ly, 10, lx, ly, 330);
-  rg.addColorStop(0, 'rgba(255,255,255,.5)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.fillRect(0, 0, 1024, 576);
+  x.globalCompositeOperation = 'source-over'; x.drawImage(plateTex, 0, 0);
+  const lx = 512 + Math.sin(t * 0.7) * 380, ly = 288 + Math.cos(t * 0.5) * 160, rg = x.createRadialGradient(lx, ly, 10, lx, ly, 380);
+  x.globalCompositeOperation = 'lighter'; rg.addColorStop(0, 'rgba(255,255,255,.6)'); rg.addColorStop(0.45, 'rgba(255,255,255,.18)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.fillRect(0, 0, 1024, 576); x.globalCompositeOperation = 'source-over';
+  x.textBaseline = 'middle'; x.textAlign = 'center'; let fs = 190; x.font = fs + 'px ' + FONT; fs = Math.floor(fs * 840 / x.measureText('CONTACTS').width); x.font = fs + 'px ' + FONT;
+  [['LINKS &', 288 - fs * 0.47], ['CONTACTS', 288 + fs * 0.47]].forEach(a => { x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(a[0], 510, a[1] - 2); x.fillStyle = 'rgba(255,255,255,.3)'; x.fillText(a[0], 514, a[1] + 2); });
+  x.globalCompositeOperation = 'difference'; x.fillStyle = '#fff'; [['LINKS &', 288 - fs * 0.47], ['CONTACTS', 288 + fs * 0.47]].forEach(a => x.fillText(a[0], 512, a[1])); x.globalCompositeOperation = 'source-over';
 }
 BB.forEach(b => {
   if (b.kind === 'canvas') { b.cv = mkCanvas(b.cw, b.ch); b.cx = b.cv.getContext('2d'); b.tex = new THREE.CanvasTexture(b.cv); b.tex.minFilter = THREE.LinearFilter; b.tex.generateMipmaps = false; }
@@ -331,9 +365,7 @@ function mountStruct(b) {
 const bbGroup = new THREE.Group(); scene.add(bbGroup);
 const glowTex = (() => { const c = mkCanvas(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 const blackTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat); blackTex.needsUpdate = true;
-const SHOTS = CLASS0 === 'p' ? {portfolio:'shots/portfolio_p.jpg', cv:'shots/cv_p.jpg', links:'shots/links_p.jpg'} : {portfolio:'shots/portfolio.jpg', cv:'shots/cv.jpg', links:'shots/links.jpg'}; // the first screen of each real page, taken from the live site (a phone-shaped one for the portrait class), loaded a little after the start
-function loadShots() { const L = new THREE.TextureLoader(); L.setCrossOrigin('anonymous'); BB.forEach(b => { const u = SHOTS[b.id]; if (!u) return; L.load(u, t => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; b.shot = t; b.mat.uniforms.uShot.value = t; }, undefined, () => { /* the stand-in stays */ }); }); }
-setTimeout(loadShots, 1500);
+// the stills of the real pages are used by the host page only (the way back), the scene does not load them
 BB.forEach(b => {
   const m = BBM.clone(); m.uniforms.uShot = {value:blackTex}; m.uniforms.uShotMix = {value:0}; m.uniforms.uTex = {value:b.tex}; m.uniforms.uName = {value:nameTex}; m.uniforms.uHasName.value = b === B_HOME ? 1 : 0; m.uniforms.uSeed.value = b.idx;
   b.mat = m; b.mesh = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.h), m); b.mesh.position.copy(b.c); b.mesh.rotation.y = b.yaw; b.mesh.userData.bb = b; bbGroup.add(b.mesh);
@@ -541,15 +573,32 @@ function homeShift() { const hp = homePose(); return ((B_HOME.c.y - hp.pos.y) / 
 
 /* ---------------------------------------------------------------- input */
 const ptr = {x:0, y:0, on:false, sx:0, sy:0, down:null, touch:false, last:0};
+const gyro = {on:false, x:0, y:0, a:null, b:null, asked:false}; // the tilt of the phone moves the camera a little, like the pointer on a computer
+function onTilt(e) {
+  if (e.beta == null || e.gamma == null) return;
+  const ang = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+  let u = e.gamma, v = e.beta; if (ang === 90) { u = e.beta; v = -e.gamma; } else if (ang === 270 || ang === -90) { u = -e.beta; v = e.gamma; }
+  if (gyro.a === null) { gyro.a = u; gyro.b = v; }
+  gyro.a += (u - gyro.a) * 0.0015; gyro.b += (v - gyro.b) * 0.0015; // the rest position follows slowly, so holding the phone at a new angle settles
+  gyro.x = Math.max(-1, Math.min(1, (u - gyro.a) / 20)); gyro.y = Math.max(-1, Math.min(1, (v - gyro.b) / 20)); gyro.on = true;
+}
+function askTilt() { // iOS asks the visitor once, after a touch
+  if (gyro.asked) return; gyro.asked = true;
+  const D = window.DeviceOrientationEvent;
+  if (D && typeof D.requestPermission === 'function') { try { const q = D.requestPermission(); if (q && q.catch) q.catch(() => {}); } catch (e) { /* the city stays still */ } }
+}
+addEventListener('deviceorientation', onTilt); // the events flow at once where nobody is asked, and on iOS after the visitor said yes
 const ray = new THREE.Raycaster(), rayV = new THREE.Vector2();
 function toNdc(ev) { const r = canvas.getBoundingClientRect(); return [((ev.clientX - r.left) / r.width) * 2 - 1, -(((ev.clientY - r.top) / r.height) * 2 - 1)]; }
 const K0 = 0.4;
 function srcOf(x, y, K) { const r2 = (x * x + y * y) * 0.5, s = (1 + K * r2) / (1 + K); return [x * s, y * s]; } // where the fisheye takes this screen point from
 canvas.addEventListener('pointermove', e => {
-  const n = toNdc(e); ptr.x = n[0]; ptr.y = n[1]; ptr.touch = e.pointerType === 'touch'; ptr.on = !ptr.touch; ptr.last = performance.now();
+  if (e.pointerType === 'touch') { ptr.touch = true; ptr.on = false; return; } // a finger does not move the city, the tilt of the phone does (below)
+  const n = toNdc(e); ptr.x = n[0]; ptr.y = n[1]; ptr.touch = false; ptr.on = true; ptr.last = performance.now();
 });
 canvas.addEventListener('pointerleave', () => { ptr.on = false; });
-canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; const n = toNdc(e); ptr.down = {x:n[0], y:n[1], cx:e.clientX, cy:e.clientY, t:performance.now(), touch:e.pointerType === 'touch'}; if (e.pointerType === 'touch') { ptr.x = n[0]; ptr.y = n[1]; } });
+canvas.addEventListener('touchend', askTilt, {passive:true}); canvas.addEventListener('click', askTilt);
+canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; const n = toNdc(e); ptr.down = {x:n[0], y:n[1], cx:e.clientX, cy:e.clientY, t:performance.now(), touch:e.pointerType === 'touch'}; });
 canvas.addEventListener('pointerup', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const n = toNdc(e), d = ptr.down; ptr.down = null; if (!d || mode !== 'city') return;
@@ -592,15 +641,8 @@ navBtns.forEach(btn => {
 const SITE = 'https://aansonsa.xyz';
 const PAGES = {portfolio:SITE + '/portfolio/', cv:SITE + '/cv/', links:SITE + '/contacts/'}; // the real Readymag pages
 const HOSTRE = /(^|\.)aansonsa\.xyz$/, ON_SITE = HOSTRE.test(location.hostname) || (() => { try { return window.parent !== window && HOSTRE.test(window.parent.location.hostname); } catch (e) { return false; } })(); // inside the Readymag page the scene sits in a srcdoc frame, so the host page decides // on the live site a page replaces this one, here it opens in a new tab
-const NOTES = {home:'Main billboard: the header video with the name. This full screen is the Home page itself.', portfolio:'The real Portfolio page, aansonsa.xyz/portfolio/. It opens in a new tab. If your browser blocks that, use the button.', cv:'The real CV page, aansonsa.xyz/cv/. It opens in a new tab. If your browser blocks that, use the button.', links:'The real Links and Contacts page, aansonsa.xyz/contacts/. It opens in a new tab. If your browser blocks that, use the button.'};
 let lastOpen = '';
-let handedOff = false, cover = null;
-function coverOn(shot) { // the still of the real page, fitted like the host's cover, fades in over the scene
-  coverOff(); cover = document.createElement('div'); cover.setAttribute('aria-hidden', 'true');
-  cover.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:40;pointer-events:none;background:#000 url("' + shot + '") center/cover no-repeat;opacity:' + (reduce ? 1 : 0);
-  document.body.appendChild(cover); if (!reduce && cover.animate) cover.animate([{opacity:0}, {opacity:1}], {duration:320, easing:'ease-out', fill:'forwards'});
-}
-function coverOff() { if (cover) { cover.remove(); cover = null; } }
+let handedOff = false;
 function goTop(url) { try { window.top.location.assign(url); } catch (e) { try { const w = window.open(url, '_blank'); if (w) w.opener = null; } catch (e2) { /* nothing more to try */ } } } // the site refuses to be shown inside a frame, so the plain navigation goes through the top window
 function openPage(b) { // the three page billboards lead to the real pages, the main one is the Home itself. Returns true when the page itself takes over.
   const url = PAGES[b.id]; if (!url) return false;
@@ -608,20 +650,20 @@ function openPage(b) { // the three page billboards lead to the real pages, the 
   if (ON_SITE) {
     let hook = null; try { hook = window.parent !== window && window.parent.__nycGo; } catch (e) { /* not framed */ }
     if (!hook) { goTop(url); return true; }
-    const shot = SHOTS[b.id]; handedOff = true; coverOn(shot);
-    setTimeout(() => { let ok = false; try { ok = !!hook(b.id, shot); } catch (e) { /* the host could not do it */ } if (!ok) { coverOff(); handedOff = false; goTop(url); } }, reduce ? 0 : 340); // after the dissolve: the host covers the screen with the same picture, opens the page under it and fades the cover
+    handedOff = true;
+    setTimeout(() => { let ok = false; try { ok = !!hook(b.id); } catch (e) { /* the host could not do it */ } if (!ok) { handedOff = false; goTop(url); } }, reduce ? 0 : 520); // the board shows its own picture on the whole screen for a moment, then the host page opens the real page with the site's page transition
     return true;
   }
   try { const w = window.open(url, '_blank'); if (w) w.opener = null; } catch (e) { /* the button under the note does the same */ }
   return false;
 }
 function liveFor(b) { const u = PAGES[b.id]; return b.label + ' is open. ' + (u ? (ON_SITE ? 'The real page opens now.' : 'The real page opens in a new tab. If your browser blocks that, use the Open page button.') : 'It shows the header video with the name.') + ' Press Escape or the Exit button to go back.'; }
-function showNote(b) {
+function showNote(b) { // no text note any more, only the fallback button off the site
   const url = PAGES[b.id];
-  noteText.textContent = ON_SITE && url ? 'Opening ' + b.label + '.' : NOTES[b.id];
+  noteText.hidden = true; noteText.textContent = '';
   goLink.hidden = !url || ON_SITE;
   if (url) { goLink.href = url; goLink.setAttribute('aria-label', 'Open page: ' + b.label + ', in a new tab'); }
-  note.hidden = false;
+  note.hidden = goLink.hidden;
 }
 
 /* ---------------------------------------------------------------- frame loop */
@@ -638,7 +680,7 @@ function frame(now) {
   const ek = 1 - Math.exp(-dt * 5);
 
   // pointer: smoothed, and a calm sway when there is none
-  const tx = ptr.on || ptr.touch ? ptr.x : Math.sin(tNow * 0.21) * 0.35, ty = ptr.on || ptr.touch ? ptr.y : Math.sin(tNow * 0.17 + 1) * 0.2;
+  const gy = gyro.on && !reduce, tx = ptr.on ? ptr.x : gy ? gyro.x : Math.sin(tNow * 0.21) * 0.35, ty = ptr.on ? ptr.y : gy ? gyro.y : Math.sin(tNow * 0.17 + 1) * 0.2;
   mouseS.x += (tx - mouseS.x) * ek; mouseS.y += (ty - mouseS.y) * ek;
   // the liquid drop under the pointer: a core and three satellites that merge like the goo on the portfolio page
   {
@@ -686,7 +728,7 @@ function frame(now) {
     if (b.kind === 'video') { if (video.readyState > 1 && frameN % 8 === 0) sampleAvg(b, video); }
     else if (frameN % 8 === (b.idx % 8)) sampleAvg(b, b.cv);
     b.mat.uniforms.uTime.value = tNow; b.mat.uniforms.uFlick.value = reduce ? 0 : 1; b.mat.uniforms.uGain.value = 1 + 0.28 * b.hover;
-    { const sm = b.shot && b === curBB ? Math.min(1, Math.max(0, (pageMix - 0.35) / 0.5)) : 0, ss = Math.min(1, Math.max(0, (pageMix - 0.7) / 0.3)); b.mat.uniforms.uShotMix.value = sm * sm * (3 - 2 * sm); b.mat.uniforms.uShotS.value = b === curBB && W / H >= 1.2 ? ss * ss * (3 - 2 * ss) : 0; b.mat.uniforms.uRes.value.set(Math.floor(W * PX), Math.floor(H * PX)); }
+    { b.mat.uniforms.uShotMix.value = 0; b.mat.uniforms.uShotS.value = 0; b.mat.uniforms.uRes.value.set(Math.floor(W * PX), Math.floor(H * PX)); }
     b.glow.material.color.copy(b.avg); b.glow.material.opacity = 0.42 + 0.22 * b.hover;
   });
   lightIdx.forEach((b, i) => lightC[i].set(b.avg.r, b.avg.g, b.avg.b).multiplyScalar(b === B_HOME ? 1.3 : (1 + 0.5 * b.hover)));
@@ -751,11 +793,11 @@ function loop(now) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; video.pause(); } else if (!raf && !paused) { t0 = performance.now(); raf = requestAnimationFrame(loop); playVideo(); } });
 window.__nycAPI = { // used by the Readymag host page
   pause() { paused = true; cancelAnimationFrame(raf); raf = 0; video.pause(); },
-  resume() { coverOff(); if (!paused) return; paused = false; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); playVideo(); },
-  arrive() { coverOff(); handedOff = false; if (mode === 'page') closeBB(true); } // back on the Home page: the camera flies out of the billboard it went into
+  resume() { if (!paused) return; paused = false; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); playVideo(); },
+  arrive() { handedOff = false; if (mode === 'page') closeBB(true); } // back on the Home page: the camera flies out of the billboard it went into
 };
 raf = requestAnimationFrame(loop);
-if (qs.has('test')) window.__nyc = {open:id => openBB(BB.find(b => b.id === id)), close:() => closeBB(), mouse:(x, y) => { ptr.x = x; ptr.y = y; ptr.on = true; }, leave:() => { ptr.on = false; },
+if (qs.has('test')) window.__nyc = {open:id => openBB(BB.find(b => b.id === id)), close:() => closeBB(), mouse:(x, y) => { ptr.x = x; ptr.y = y; ptr.on = true; }, leave:() => { ptr.on = false; }, tilt:(g, b) => { onTilt({gamma:g, beta:b}); return [+gyro.x.toFixed(3), +gyro.y.toFixed(3)]; },
   state:() => ({mode, k:+kNow.toFixed(2), points:NPT, shift:+homeShift().toFixed(3), lastOpen, vpaused:video.paused, Q, eyes:EYES.map(e => [+e.gaze.x.toFixed(2), +e.gaze.y.toFixed(2)])})};
 })();
 </script>
