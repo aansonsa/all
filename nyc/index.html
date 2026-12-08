@@ -219,7 +219,8 @@ BB.forEach(b => { b.live = true; });
 const video = document.createElement('video');
 video.muted = true; video.loop = true; video.playsInline = true; video.setAttribute('playsinline', ''); video.preload = 'auto'; video.crossOrigin = 'anonymous';
 ['mp4:video/mp4; codecs="avc1.42E01E"', 'webm:video/webm; codecs="vp9"'].forEach(s => { const i = s.indexOf(':'), sc = document.createElement('source'); sc.src = 'home_loop.' + s.slice(0, i); sc.type = s.slice(i + 1); video.appendChild(sc); });
-function playVideo() { if (reduce) return; try { const p = video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* the poster stays black */ } } // reduced motion: the video does not play and holds on the frame it has
+let paused = false; // the Readymag host pauses the scene while the Home page is off the stage
+function playVideo() { if (reduce || paused) return; try { const p = video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* the poster stays black */ } } // reduced motion: the video does not play and holds on the frame it has
 video.addEventListener('canplay', playVideo);
 const vtex = new THREE.VideoTexture(video); let lastVT = -1;
 vtex.update = function () { if (video.readyState >= 2 && video.currentTime !== lastVT) { lastVT = video.currentTime; this.needsUpdate = true; } }; // 24 fps video, so no upload on frames that show the same picture
@@ -583,7 +584,7 @@ function closeBB(quiet) { // works while flying in and when the page is open, fr
   const nb = navBtns.find(x => x.dataset.b === b.id); if (nb && !quiet) nb.focus({preventScroll:true});
 }
 exitBtn.addEventListener('click', () => closeBB());
-addEventListener('keydown', e => { if (e.key === 'Escape') closeBB(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !handedOff) closeBB(); });
 navBtns.forEach(btn => {
   btn.addEventListener('click', () => { const b = BB.find(x => x.id === btn.dataset.b); if (b) openBB(b); });
   btn.addEventListener('focus', () => { focusBB = BB.find(x => x.id === btn.dataset.b); }); btn.addEventListener('blur', () => { focusBB = null; });
@@ -591,15 +592,25 @@ navBtns.forEach(btn => {
 const SITE = 'https://aansonsa.xyz';
 const PAGES = {portfolio:SITE + '/portfolio/', cv:SITE + '/cv/', links:SITE + '/contacts/'}; // the real Readymag pages
 const HOSTRE = /(^|\.)aansonsa\.xyz$/, ON_SITE = HOSTRE.test(location.hostname) || (() => { try { return window.parent !== window && HOSTRE.test(window.parent.location.hostname); } catch (e) { return false; } })(); // inside the Readymag page the scene sits in a srcdoc frame, so the host page decides // on the live site a page replaces this one, here it opens in a new tab
-const NOTES = {home:'Main billboard: the header video with the name. On the live site this full screen is the Home page itself.', portfolio:'The real Portfolio page, aansonsa.xyz/portfolio/. It opens in a new tab. If your browser blocks that, use the button.', cv:'The real CV page, aansonsa.xyz/cv/. It opens in a new tab. If your browser blocks that, use the button.', links:'The real Links and Contacts page, aansonsa.xyz/contacts/. It opens in a new tab. If your browser blocks that, use the button.'};
+const NOTES = {home:'Main billboard: the header video with the name. This full screen is the Home page itself.', portfolio:'The real Portfolio page, aansonsa.xyz/portfolio/. It opens in a new tab. If your browser blocks that, use the button.', cv:'The real CV page, aansonsa.xyz/cv/. It opens in a new tab. If your browser blocks that, use the button.', links:'The real Links and Contacts page, aansonsa.xyz/contacts/. It opens in a new tab. If your browser blocks that, use the button.'};
 let lastOpen = '';
+let handedOff = false, cover = null;
+function coverOn(shot) { // the still of the real page, fitted like the host's cover, fades in over the scene
+  coverOff(); cover = document.createElement('div'); cover.setAttribute('aria-hidden', 'true');
+  cover.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:40;pointer-events:none;background:#000 url("' + shot + '") center/cover no-repeat;opacity:' + (reduce ? 1 : 0);
+  document.body.appendChild(cover); if (!reduce && cover.animate) cover.animate([{opacity:0}, {opacity:1}], {duration:320, easing:'ease-out', fill:'forwards'});
+}
+function coverOff() { if (cover) { cover.remove(); cover = null; } }
+function goTop(url) { try { window.top.location.assign(url); } catch (e) { try { const w = window.open(url, '_blank'); if (w) w.opener = null; } catch (e2) { /* nothing more to try */ } } } // the site refuses to be shown inside a frame, so the plain navigation goes through the top window
 function openPage(b) { // the three page billboards lead to the real pages, the main one is the Home itself. Returns true when the page itself takes over.
   const url = PAGES[b.id]; if (!url) return false;
   lastOpen = url;
   if (ON_SITE) {
     let hook = null; try { hook = window.parent !== window && window.parent.__nycGo; } catch (e) { /* not framed */ }
-    if (hook && hook(b.id, SHOTS[b.id])) return true; // inside the Readymag page: the host covers the screen with this picture, opens the page under it and fades the cover
-    location.assign(url); return true;
+    if (!hook) { goTop(url); return true; }
+    const shot = SHOTS[b.id]; handedOff = true; coverOn(shot);
+    setTimeout(() => { let ok = false; try { ok = !!hook(b.id, shot); } catch (e) { /* the host could not do it */ } if (!ok) { coverOff(); handedOff = false; goTop(url); } }, reduce ? 0 : 340); // after the dissolve: the host covers the screen with the same picture, opens the page under it and fades the cover
+    return true;
   }
   try { const w = window.open(url, '_blank'); if (w) w.opener = null; } catch (e) { /* the button under the note does the same */ }
   return false;
@@ -732,7 +743,7 @@ const fontsReady = (document.fonts && document.fonts.load) ? Promise.race([Promi
 fontsReady.then(() => { drawAtlas(); atlas.needsUpdate = true; drawName(); BB.forEach(b => { if (b.kind !== 'video') drawBB(b, 0); }); playVideo(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawAtlas(); atlas.needsUpdate = true; }); // a late mono font redraws the eye glyphs once
 let raf = 0;
-let paused = false, sentReady = false;
+let sentReady = false;
 function loop(now) {
   raf = requestAnimationFrame(loop); frame(now);
   if (!sentReady && frameN > 24) { sentReady = true; try { if (window.parent !== window && window.parent.__nycReady) window.parent.__nycReady(); } catch (e) { /* not framed */ } }
@@ -740,8 +751,8 @@ function loop(now) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; video.pause(); } else if (!raf && !paused) { t0 = performance.now(); raf = requestAnimationFrame(loop); playVideo(); } });
 window.__nycAPI = { // used by the Readymag host page
   pause() { paused = true; cancelAnimationFrame(raf); raf = 0; video.pause(); },
-  resume() { if (!paused) return; paused = false; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); playVideo(); },
-  arrive() { if (mode === 'page') closeBB(true); } // back on the Home page: the camera flies out of the billboard it went into
+  resume() { coverOff(); if (!paused) return; paused = false; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); playVideo(); },
+  arrive() { coverOff(); handedOff = false; if (mode === 'page') closeBB(true); } // back on the Home page: the camera flies out of the billboard it went into
 };
 raf = requestAnimationFrame(loop);
 if (qs.has('test')) window.__nyc = {open:id => openBB(BB.find(b => b.id === id)), close:() => closeBB(), mouse:(x, y) => { ptr.x = x; ptr.y = y; ptr.on = true; }, leave:() => { ptr.on = false; },
