@@ -330,7 +330,7 @@ function mountStruct(b) {
 const bbGroup = new THREE.Group(); scene.add(bbGroup);
 const glowTex = (() => { const c = mkCanvas(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 const blackTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat); blackTex.needsUpdate = true;
-const SHOTS = {portfolio:'shots/portfolio.jpg', cv:'shots/cv.jpg', links:'shots/links.jpg'}; // the first screen of each real page, taken from the live site, loaded a little after the start
+const SHOTS = CLASS0 === 'p' ? {portfolio:'shots/portfolio_p.jpg', cv:'shots/cv_p.jpg', links:'shots/links_p.jpg'} : {portfolio:'shots/portfolio.jpg', cv:'shots/cv.jpg', links:'shots/links.jpg'}; // the first screen of each real page, taken from the live site (a phone-shaped one for the portrait class), loaded a little after the start
 function loadShots() { const L = new THREE.TextureLoader(); L.setCrossOrigin('anonymous'); BB.forEach(b => { const u = SHOTS[b.id]; if (!u) return; L.load(u, t => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; b.shot = t; b.mat.uniforms.uShot.value = t; }, undefined, () => { /* the stand-in stays */ }); }); }
 setTimeout(loadShots, 1500);
 BB.forEach(b => {
