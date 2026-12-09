@@ -80,8 +80,8 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); showMsg(M
 canvas.addEventListener('webglcontextrestored', () => { nogl.hidden = true; navEl.hidden = false; });
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
 const cam = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
-let PXMAX_NOW = coarse ? 1.25 : 1.5;
-let W = 1, H = 1, PX = 1;
+let PXMAX_NOW = coarse ? 1.25 : 1.5; const PXBASE = PXMAX_NOW;
+let W = 1, H = 1, PX = 1, parked = false; // parked: the Home page is off the stage and the buffers are tiny
 
 /* seeded random so the city is the same for the same screen size */
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -558,6 +558,7 @@ const postMat = new THREE.ShaderMaterial({uniforms:{tScene:{value:null}, tGlow:{
 
 /* ---------------------------------------------------------------- size */
 function resize() {
+  if (parked) return; // while parked the buffers stay tiny, park(false) sizes them again
   W = Math.max(2, stage.clientWidth); H = Math.max(2, stage.clientHeight); PX = Math.min(window.devicePixelRatio || 1, PXMAX_NOW);
   renderer.setPixelRatio(PX); renderer.setSize(W, H, false);
   const bw = Math.floor(W * PX), bh = Math.floor(H * PX);
@@ -597,13 +598,21 @@ canvas.addEventListener('pointermove', e => {
   const n = toNdc(e); ptr.x = n[0]; ptr.y = n[1]; ptr.touch = false; ptr.on = true; ptr.last = performance.now();
 });
 canvas.addEventListener('pointerleave', () => { ptr.on = false; });
-canvas.addEventListener('touchend', askTilt, {passive:true}); canvas.addEventListener('click', askTilt);
+canvas.addEventListener('touchend', askTilt, {passive:true});
+let tapT = 0, dragT = 0; // when a board was last opened by a tap, and when a drag last ended: the click that follows must not open it twice, or after a drag
+canvas.addEventListener('click', e => {
+  askTilt();
+  // a tap whose pointerup never came (iOS cancels the pointer when it expects a scroll) still ends in a click: it opens the board under the finger the same way
+  const now = performance.now(); if (mode !== 'city' || now - tapT < 900 || now - dragT < 900) return;
+  const n = toNdc(e), b = pick(n[0], n[1]); if (b) { tapT = now; openBB(b); }
+});
 canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; const n = toNdc(e); ptr.down = {x:n[0], y:n[1], cx:e.clientX, cy:e.clientY, t:performance.now(), touch:e.pointerType === 'touch'}; });
+canvas.addEventListener('pointercancel', () => { ptr.down = null; });
 canvas.addEventListener('pointerup', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const n = toNdc(e), d = ptr.down; ptr.down = null; if (!d || mode !== 'city') return;
-  if (Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > (d.touch ? 12 : 6) || performance.now() - d.t > 700) return; // a drag is more than 6 px with a mouse, 12 px with a finger
-  const b = pick(n[0], n[1]); if (b) openBB(b);
+  if (Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > (d.touch ? 12 : 6) || performance.now() - d.t > 700) { dragT = performance.now(); return; } // a drag is more than 6 px with a mouse, 12 px with a finger
+  const b = pick(n[0], n[1]); if (b) { tapT = performance.now(); openBB(b); }
 });
 function pick(nx, ny) {
   const s = srcOf(nx, ny, kNow); rayV.set(s[0], s[1]); ray.setFromCamera(rayV, cam);
@@ -674,9 +683,25 @@ const BLOB = {rest:0.068, hover:0.12, press:0.048, clamp:0.5, idle:450, sat:[{f:
 const bl = {lx:9, ly:9, r:BLOB.rest, s:0, life:0, clk:0, sx:[9, 9, 9], sy:[9, 9, 9]};
 const fl = (f, dms) => 1 - Math.pow(1 - f, dms / 16.67);
 const tmpV = new V3(), tmpV2 = new V3();
+/* quality governor: the pixel ratio drops only when most of the frames really are slow. A stall (another page drawing, a tab switch, a garbage collection) is not a measure of this scene, so it is not counted, and every return to the stage starts again from the full ratio */
+const GOV = {skip:45, n:0, slow:0};
+function govClear() { GOV.skip = 45; GOV.n = 0; GOV.slow = 0; }
+function govern(dt) {
+  if (dt > 0.25) { GOV.skip = Math.max(GOV.skip, 10); return; }
+  if (GOV.skip > 0) { GOV.skip--; return; }
+  GOV.n++; if (dt > 0.034) GOV.slow++;
+  if (GOV.n < 90) return;
+  if (GOV.slow > GOV.n * 0.6 && PX > 0.62) { PXMAX_NOW = Math.max(0.6, Math.min(PXMAX_NOW, PX) * 0.8); resize(); GOV.skip = 20; }
+  GOV.n = 0; GOV.slow = 0;
+}
+function park(on) { // off the stage the drawing buffers shrink to a point and come back with resume(): the page keeps no screen-sized memory it does not use
+  if (on === parked) return;
+  if (on) { try { renderer.setPixelRatio(1); renderer.setSize(1, 1, false); rtS.setSize(1, 1); rtA.setSize(1, 1); rtB.setSize(1, 1); } catch (e) { /* the buffers stay as they are */ } parked = true; }
+  else { parked = false; PXMAX_NOW = PXBASE; resize(); govClear(); }
+}
 function frame(now) {
   const rawDt = (now - t0) / 1000; let dt = Math.min(DTCAP, rawDt); t0 = now; tNow += dt; frameN++;
-  if (frameN > 30) { slowAcc += rawDt; slowN++; if (slowN === 90) { if (slowAcc / slowN > 0.034 && PX > 0.62) { PXMAX_NOW = Math.max(0.6, Math.min(PXMAX_NOW, PX) * 0.8); resize(); } slowAcc = 0; slowN = 0; } }
+  govern(rawDt);
   const ek = 1 - Math.exp(-dt * 5);
 
   // pointer: smoothed, and a calm sway when there is none
@@ -774,7 +799,7 @@ function frame(now) {
   blurMat.uniforms.tex.value = rtA.texture; blurMat.uniforms.dir.value.set(0, 2.2 / rtA.height); renderer.setRenderTarget(rtB); renderer.render(qScene, qCam);
   postMat.uniforms.tScene.value = rtS.texture; postMat.uniforms.tGlow.value = rtB.texture; qMesh.material = postMat; renderer.setRenderTarget(null); renderer.render(qScene, qCam);
 }
-let hoverBB = null, slowAcc = 0, slowN = 0, hovOn = false;
+let hoverBB = null, hovOn = false;
 function setHov(v) { if (v !== hovOn) { hovOn = v; stage.classList.toggle('hov', v); } }
 
 /* ---------------------------------------------------------------- start */
@@ -790,10 +815,10 @@ function loop(now) {
   raf = requestAnimationFrame(loop); frame(now);
   if (!sentReady && frameN > 24) { sentReady = true; try { if (window.parent !== window && window.parent.__nycReady) window.parent.__nycReady(); } catch (e) { /* not framed */ } }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; video.pause(); } else if (!raf && !paused) { t0 = performance.now(); raf = requestAnimationFrame(loop); playVideo(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; video.pause(); } else if (!raf && !paused) { t0 = performance.now(); govClear(); raf = requestAnimationFrame(loop); playVideo(); } });
 window.__nycAPI = { // used by the Readymag host page
-  pause() { paused = true; cancelAnimationFrame(raf); raf = 0; video.pause(); },
-  resume() { if (!paused) return; paused = false; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); playVideo(); },
+  pause() { paused = true; cancelAnimationFrame(raf); raf = 0; video.pause(); park(true); },
+  resume() { if (!paused) return; paused = false; park(false); t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); playVideo(); },
   arrive() { handedOff = false; if (mode === 'page') closeBB(true); }, // back on the Home page: the camera flies out of the billboard it went into
   reset() { // the Home page is on the stage again under the site's own page curtain: the city is there at once, no flight
     handedOff = false; tr = null; mode = 'city'; curBB = null; pageMix = 0; kNow = K0;
@@ -803,7 +828,7 @@ window.__nycAPI = { // used by the Readymag host page
 };
 raf = requestAnimationFrame(loop);
 if (qs.has('test')) window.__nyc = {open:id => openBB(BB.find(b => b.id === id)), close:() => closeBB(), mouse:(x, y) => { ptr.x = x; ptr.y = y; ptr.on = true; }, leave:() => { ptr.on = false; }, tilt:(g, b) => { onTilt({gamma:g, beta:b}); return [+gyro.x.toFixed(3), +gyro.y.toFixed(3)]; },
-  state:() => ({mode, k:+kNow.toFixed(2), points:NPT, shift:+homeShift().toFixed(3), lastOpen, vpaused:video.paused, Q, eyes:EYES.map(e => [+e.gaze.x.toFixed(2), +e.gaze.y.toFixed(2)])})};
+  state:() => ({mode, k:+kNow.toFixed(2), points:NPT, shift:+homeShift().toFixed(3), lastOpen, vpaused:video.paused, Q, px:+PX.toFixed(3), pxmax:+PXMAX_NOW.toFixed(3), parked, paused, gov:[GOV.skip, GOV.n, GOV.slow], bw:canvas.width, bh:canvas.height, eyes:EYES.map(e => [+e.gaze.x.toFixed(2), +e.gaze.y.toFixed(2)])})};
 })();
 </script>
 </body></html>
