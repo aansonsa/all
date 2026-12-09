@@ -794,7 +794,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { can
 window.__nycAPI = { // used by the Readymag host page
   pause() { paused = true; cancelAnimationFrame(raf); raf = 0; video.pause(); },
   resume() { if (!paused) return; paused = false; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); playVideo(); },
-  arrive() { handedOff = false; if (mode === 'page') closeBB(true); } // back on the Home page: the camera flies out of the billboard it went into
+  arrive() { handedOff = false; if (mode === 'page') closeBB(true); }, // back on the Home page: the camera flies out of the billboard it went into
+  reset() { // the Home page is on the stage again under the site's own page curtain: the city is there at once, no flight
+    handedOff = false; tr = null; mode = 'city'; curBB = null; pageMix = 0; kNow = K0;
+    const hp = homePose(); camNow.pos.copy(hp.pos); camNow.look.copy(hp.look); camNow.fov = hp.fov; camNow.roll = 0;
+    exitBtn.hidden = true; note.hidden = true; goLink.hidden = true; setNav(true); live.textContent = '';
+  }
 };
 raf = requestAnimationFrame(loop);
 if (qs.has('test')) window.__nyc = {open:id => openBB(BB.find(b => b.id === id)), close:() => closeBB(), mouse:(x, y) => { ptr.x = x; ptr.y = y; ptr.on = true; }, leave:() => { ptr.on = false; }, tilt:(g, b) => { onTilt({gamma:g, beta:b}); return [+gyro.x.toFixed(3), +gyro.y.toFixed(3)]; },
