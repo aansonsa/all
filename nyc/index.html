@@ -424,9 +424,33 @@ function drawAtlas() { atx.fillStyle = '#000'; atx.fillRect(0, 0, 160, 16); atx.
 drawAtlas();
 const atlas = new THREE.CanvasTexture(atlasCv); atlas.minFilter = THREE.LinearFilter; atlas.generateMipmaps = false;
 const EYEFS = [
-  'uniform sampler2D uAtlas; uniform vec2 uPupil; uniform vec2 uG; uniform float uOpen; uniform float uSeed; uniform float uAlpha; uniform float uRoll; uniform float uSide; uniform float uDil; uniform float uTime; varying vec2 vUv;',
+  'uniform sampler2D uAtlas; uniform vec2 uPupil; uniform vec2 uG; uniform float uOpen; uniform float uSeed; uniform float uAlpha; uniform float uRoll; uniform float uSide; uniform float uDil; uniform float uTime; uniform float uBleed; varying vec2 vUv;',
+  'float gVein = 0.0, gTint = 0.0;',                                                                 // how red the glyph of this cell is: the veins, and a faint flush in the corners
   'float h1(float n){ return fract(sin(n * 91.345 + uSeed * 7.13) * 47453.5453); }',
   'float ln(float d, float w, float cw){ w = max(w, cw * 1.1); return 1.0 - smoothstep(w * 0.5, w, abs(d)); }',   // a line is never thinner than one glyph cell
+  'float veinsAt(vec2 pp, float cw, float yl, float yu){',                                           // blood vessels that run from both corners of the eye toward the iris along the opening of the lids; uBleed (0 to 1) is how far they have crept in
+  '  float best = 0.0, pulse = 1.0 + 0.12 * sin(uTime * 7.0 + uSeed);',
+  '  float hgt = max(yu - yl, 0.02), v = (pp.y - yl) / hgt;',                                         // v is 0 at the lower lid and 1 at the upper lid
+  '  for (int c = 0; c < 2; c++) {',
+  '    float cs = (c == 0) ? -uSide : uSide;',                                                          // the inner corner is at -uSide, the outer one at +uSide
+  '    float x = 0.94 - cs * pp.x;',                                                                    // how far into the eye we are, counted from this corner
+  '    for (int i = 0; i < 3; i++) {',
+  '      float fi = float(i) + float(c) * 11.0;',
+  '      float base = (float(i) + 0.2 + 0.6 * h1(fi * 1.7 + 3.0)) / 3.0;',
+  '      float ph = 6.283 * h1(fi + 21.0), fq = 5.0 + 5.0 * h1(fi + 9.0);',
+  '      float vi = mix(base, 0.5, 0.35 * clamp(x / 0.7, 0.0, 1.0)) + 0.07 * sin(x * fq + ph);',
+  '      float reach = uBleed * (0.55 + 0.5 * h1(fi + 31.0));',
+  '      float w = (0.012 + 0.012 * uBleed * pulse) * (1.0 - 0.4 * clamp(x / max(reach, 0.1), 0.0, 1.0));',
+  '      float len = smoothstep(0.06, 0.14, x) * (1.0 - smoothstep(reach * 0.8, reach, x));',
+  '      best = max(best, ln((v - vi) * hgt, w, cw) * len);',
+  '      float xb = 0.22 + 0.25 * h1(fi + 41.0), sg = (h1(fi + 51.0) > 0.5) ? 1.0 : -1.0;',            // a finer branch leaves the vein and bends away from it
+  '      float vb = mix(base, 0.5, 0.35 * clamp(xb / 0.7, 0.0, 1.0)) + 0.07 * sin(xb * fq + ph) + sg * 0.6 * (x - xb) + 0.05 * sin(x * 13.0 + fi);',
+  '      float lb = smoothstep(xb, xb + 0.05, x) * (1.0 - smoothstep(reach * 0.75, reach * 1.05, x)) * smoothstep(0.3, 0.75, uBleed) * step(0.3, h1(fi + 61.0));',
+  '      best = max(best, ln((v - vb) * hgt, w * 0.75, cw) * lb * 0.9);',
+  '    }',
+  '  }',
+  '  return best;',
+  '}',
   'float eyeB(vec2 p, float cw){',
   '  float cr = cos(uRoll), sr = sin(uRoll); p = vec2(cr * p.x + sr * p.y, -sr * p.x + cr * p.y);',
   '  float t = p.x / 0.94, at = abs(t), u = -t * uSide;',                                          // u is +1 at the inner corner, -1 at the outer one
@@ -451,6 +475,13 @@ const EYEFS = [
   '      float rP = rI * (0.36 + 0.10 * uDil);',
   '      bi *= smoothstep(rP * 0.92, rP * 1.08, dist);',                                            // the pupil is black
   '      b = bi;',
+  '    }',
+  '    if (uBleed > 0.001 && dist > rI) {',                                                          // a tapped eye: red veins in the white of the eye, never on the iris or the lid lines
+  '      float inner = smoothstep(rI, rI * 1.12, dist) * smoothstep(0.0, 0.05, min(yu - py, py - yl));',
+  '      gVein = veinsAt(vec2(p.x, py), cw, yl, yu) * inner;',
+  '      float nc = min(abs(p.x + uSide * 0.94), abs(p.x - uSide * 0.94));',
+  '      gTint = uBleed * 0.2 * (1.0 - smoothstep(0.0, 0.42, nc)) * inner;',                          // the corners blush a little
+  '      b = max(b, 0.97 * gVein);',
   '    }',
   '    float hl = 1.0 - smoothstep(0.035, 0.05 + cw * 0.4, length((vec2(p.x, py) - c - vec2(-0.10, 0.105)) * vec2(1.0, 1.15)));',
   '    float h2 = 0.75 * (1.0 - smoothstep(0.012, 0.022 + cw * 0.3, length(vec2(p.x, py) - c - vec2(0.085, -0.09))));',
@@ -496,7 +527,7 @@ const EYEFS = [
   '  float b = pow(clamp(eyeB(p, 2.0 / uG.x), 0.0, 1.0), 0.8) * 1.2; b *= 0.9 + 0.1 * sin(uSeed + cell.x * 1.3 + cell.y * 0.7 + uTime * 1.7);',
   '  float idx = floor(clamp(b, 0.0, 0.999) * 10.0); vec2 f = fract(vUv * uG);',
   '  float g = texture2D(uAtlas, vec2((idx + f.x) / 10.0, f.y)).r * step(0.5, idx);',
-  '  gl_FragColor = vec4(vec3(1.0), g * uAlpha);',
+  '  gl_FragColor = vec4(mix(vec3(1.0), vec3(1.0, 0.035, 0.03), clamp(gVein + gTint, 0.0, 1.0)), g * uAlpha);',
   '}'].join('\n');
 /* nine eyes in the sky above and beside the skyline, different sizes, turned at all angles; the number of glyph cells follows the size on screen */
 const EYES = [
@@ -512,11 +543,11 @@ const EYES = [
   {az:37, el:31, r:55, s:4.4, roll:30, side:1, p:{az:2, el:34.5, r:70, s:5}}
 ].map((e, i) => {
   const m = new THREE.ShaderMaterial({uniforms:{uAtlas:{value:atlas}, uPupil:{value:new THREE.Vector2()}, uG:{value:new THREE.Vector2(56, 40)}, uOpen:{value:1}, uSeed:{value:i * 1.7}, uAlpha:{value:1},
-      uRoll:{value:0}, uSide:{value:e.side}, uDil:{value:0.5}, uTime:{value:0}},
+      uRoll:{value:0}, uSide:{value:e.side}, uDil:{value:0.5}, uTime:{value:0}, uBleed:{value:0}},
     vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader:EYEFS,
     transparent:true, depthTest:false, depthWrite:false, blending:THREE.AdditiveBlending});
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(e.s * 1.4, e.s), m); mesh.renderOrder = 5; scene.add(mesh);
-  return Object.assign(e, {mesh, mat:m, rollR:e.roll * Math.PI / 180, k:0, gaze:new THREE.Vector2(), gazeT:new THREE.Vector2(), nextGaze:rnd() * 2, blink:0, nextBlink:2 + rnd() * 4, ph:rnd() * 6.28, sp:0.05 + rnd() * 0.05});
+  return Object.assign(e, {mesh, mat:m, rollR:e.roll * Math.PI / 180, k:0, gaze:new THREE.Vector2(), gazeT:new THREE.Vector2(), nextGaze:rnd() * 2, blink:0, bleed:0, bleedHold:0, nextBlink:2 + rnd() * 4, ph:rnd() * 6.28, sp:0.05 + rnd() * 0.05});
 });
 
 /* ---------------------------------------------------------------- post: soft glow, fisheye, grain, exclusion lens */
@@ -552,6 +583,7 @@ const postMat = new THREE.ShaderMaterial({uniforms:{tScene:{value:null}, tGlow:{
   '    float T = 0.3 + (vn(pp * 11.0 + vec2(uTime * 0.6, 0.0)) - 0.5) * 0.05;',
   '    inv = smoothstep(T - 0.03, T + 0.03, F);',
   '  }',
+  '  inv *= 1.0 - clamp((col.r - max(col.g, col.b)) * 3.0, 0.0, 1.0);',                             // red stays red inside the drop: the veins of a tapped eye are not turned cyan
   '  col = mix(col, 1.0 - col, inv);',
   '  vec2 vp = vUv - 0.5; col *= 1.0 - 0.55 * dot(vp, vp) * 1.6;',
   '  gl_FragColor = vec4(col * uFade, 1.0); }'].join('\n')});
@@ -600,19 +632,47 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerleave', () => { ptr.on = false; });
 canvas.addEventListener('touchend', askTilt, {passive:true});
 let tapT = 0, dragT = 0; // when a board was last opened by a tap, and when a drag last ended: the click that follows must not open it twice, or after a drag
+let lastTouch = false; // the kind of the last pointer that went down, for a click that carries no kind
+const eyeP = new V3(), eyeR = new V3(), eyeU = new V3(), BLEED_HOLD = 3.6;
+function pickEye(nx, ny, touch) { // the eye under a screen point: {e, strict}; strict when the point is on the eye itself and not only close to it (a finger is wider than a mouse)
+  if (mode !== 'city') return null;
+  const s = srcOf(nx, ny, kNow), sc = (1 + kNow * (nx * nx + ny * ny) * 0.5) / (1 + kNow), hx = W / 2, hy = H / 2, slop = (touch ? 16 : 8) * sc; // sc: how much smaller the same pixels are before the fisheye
+  let best = null, bd = 1e9;
+  for (const e of EYES) {
+    if (e.mat.uniforms.uAlpha.value < 0.3) continue;
+    const m = e.mesh; eyeP.copy(m.position).project(cam); if (eyeP.z >= 1) continue;
+    const cx = eyeP.x, cy = eyeP.y;
+    eyeR.set(1, 0, 0).applyQuaternion(m.quaternion).add(m.position).project(cam); eyeU.set(0, 1, 0).applyQuaternion(m.quaternion).add(m.position).project(cam);
+    const rx = (eyeR.x - cx) * hx, ry = (eyeR.y - cy) * hy, ux = (eyeU.x - cx) * hx, uy = (eyeU.y - cy) * hy, det = rx * uy - ry * ux;
+    if (Math.abs(det) < 1e-9) continue;
+    const dx = (s[0] - cx) * hx, dy = (s[1] - cy) * hy;
+    const a = (dx * uy - dy * ux) / det, b = (rx * dy - ry * dx) / det; // the point in the eye's own turned frame, in world units
+    const S = e.s * m.scale.x, A = 0.658 * S, B = 0.252 * S, oy = 0.049 * S, sl = slop / Math.max(Math.hypot(rx, ry), 1e-6);
+    const nd = Math.hypot(a / (A + sl), (b - oy) / (B + sl));
+    if (nd <= 1 && nd < bd) { bd = nd; best = {e, strict:Math.hypot(a / A, (b - oy) / B) <= 1}; }
+  }
+  return best;
+}
+function bleedEye(e) { e.bleedHold = BLEED_HOLD; if (!reduce) e.blink = 0.22; } // a flinch, then the veins creep in from the corners
+function tapAt(n, touch) { // a tap or a click: an eye if the point is on one, else the board under it
+  const ey = pickEye(n[0], n[1], touch), b = pick(n[0], n[1]);
+  if (ey && (ey.strict || !b)) { tapT = performance.now(); bleedEye(ey.e); return true; }
+  if (b) { tapT = performance.now(); openBB(b); return true; }
+  return false;
+}
 canvas.addEventListener('click', e => {
   askTilt();
   // a tap whose pointerup never came (iOS cancels the pointer when it expects a scroll) still ends in a click: it opens the board under the finger the same way
   const now = performance.now(); if (mode !== 'city' || now - tapT < 900 || now - dragT < 900) return;
-  const n = toNdc(e), b = pick(n[0], n[1]); if (b) { tapT = now; openBB(b); }
+  tapAt(toNdc(e), e.pointerType ? e.pointerType === 'touch' : lastTouch);
 });
-canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; const n = toNdc(e); ptr.down = {x:n[0], y:n[1], cx:e.clientX, cy:e.clientY, t:performance.now(), touch:e.pointerType === 'touch'}; });
+canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; const n = toNdc(e); lastTouch = e.pointerType === 'touch'; ptr.down = {x:n[0], y:n[1], cx:e.clientX, cy:e.clientY, t:performance.now(), touch:lastTouch}; });
 canvas.addEventListener('pointercancel', () => { ptr.down = null; });
 canvas.addEventListener('pointerup', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const n = toNdc(e), d = ptr.down; ptr.down = null; if (!d || mode !== 'city') return;
   if (Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > (d.touch ? 12 : 6) || performance.now() - d.t > 700) { dragT = performance.now(); return; } // a drag is more than 6 px with a mouse, 12 px with a finger
-  const b = pick(n[0], n[1]); if (b) { tapT = performance.now(); openBB(b); }
+  tapAt(n, d.touch);
 });
 function pick(nx, ny) {
   const s = srcOf(nx, ny, kNow); rayV.set(s[0], s[1]); ray.setFromCamera(rayV, cam);
@@ -777,6 +837,11 @@ function frame(now) {
     e.nextBlink -= reduce ? 0 : dt; if (e.nextBlink <= 0) { e.blink = 0.22; e.nextBlink = 2.5 + rnd() * 5; }
     let open = 1; if (e.blink > 0) { e.blink -= dt; open = Math.abs(e.blink - 0.11) / 0.11 * 0.9 + 0.1; }
     const eu = e.mat.uniforms; eu.uPupil.value.copy(e.gaze); eu.uOpen.value = open; eu.uTime.value = reduce ? 0 : tNow; eu.uDil.value = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(tNow * 0.35 + e.ph);
+    // a tapped eye: the veins creep in from the corners, stay a few seconds, then slowly drain; with reduced motion they appear and vanish at once
+    if (e.bleedHold > 0) e.bleedHold -= dt;
+    const bt = e.bleedHold > 0 ? 1 : 0;
+    if (reduce) e.bleed = bt; else { const rise = bt > e.bleed; e.bleed += (bt - e.bleed) * (1 - Math.exp(-dt * (rise ? 3.4 : 1.1))); if (rise ? e.bleed > 0.996 : e.bleed < 0.004) e.bleed = bt; }
+    eu.uBleed.value = e.bleed;
     eu.uAlpha.value = (mode === 'city' || mode === 'out' ? 0.95 : 0) * (mode === 'out' && tr ? Math.max(0, (tr.t / tr.dur - 0.5) * 2) : 1);
     if (mode === 'in' && tr) eu.uAlpha.value = 0.95 * Math.max(0, 1 - tr.t / tr.dur * 3);
   });
@@ -789,7 +854,7 @@ function frame(now) {
   postMat.uniforms.uK.value = kNow; postMat.uniforms.uBlobOn.value = bl.s;
 
   // hover on boards
-  if (mode === 'city' && ptr.on) { const b = pick(ptr.x, ptr.y); hoverBB = b; setHov(!!b); } else { hoverBB = null; setHov(false); }
+  if (mode === 'city' && ptr.on) { const b = pick(ptr.x, ptr.y), ey = pickEye(ptr.x, ptr.y, false); hoverBB = (ey && (ey.strict || !b)) ? null : b; setHov(!!(b || ey)); } else { hoverBB = null; setHov(false); }
 
   // draw: scene, soft glow, final
   renderer.setRenderTarget(rtS); renderer.render(scene, cam);
@@ -827,7 +892,10 @@ window.__nycAPI = { // used by the Readymag host page
   }
 };
 raf = requestAnimationFrame(loop);
+const srcOfInv = (sx, sy) => { let x = sx, y = sy; for (let i = 0; i < 14; i++) { const f = (1 + kNow * (x * x + y * y) * 0.5) / (1 + kNow); x = sx / f; y = sy / f; } return [x, y]; }; // test hook only: where a scene point lands on the screen after the fisheye
 if (qs.has('test')) window.__nyc = {open:id => openBB(BB.find(b => b.id === id)), close:() => closeBB(), mouse:(x, y) => { ptr.x = x; ptr.y = y; ptr.on = true; }, leave:() => { ptr.on = false; }, tilt:(g, b) => { onTilt({gamma:g, beta:b}); return [+gyro.x.toFixed(3), +gyro.y.toFixed(3)]; },
+  eyeInfo:() => EYES.map((e, i) => { const p = e.mesh.position.clone().project(cam), s = e.s * e.mesh.scale.x; const w = srcOfInv(p.x, p.y), rr = new V3(1, 0, 0).applyQuaternion(e.mesh.quaternion).multiplyScalar(0.658 * s).add(e.mesh.position).project(cam), w2 = srcOfInv(rr.x, rr.y), hw = Math.hypot((w2[0] - w[0]) * W / 2, (w2[1] - w[1]) * H / 2); return {i, hw:+hw.toFixed(1), x:+((w[0] + 1) / 2 * W).toFixed(1), y:+((1 - w[1]) / 2 * H).toFixed(1), s:+s.toFixed(2), bleed:+e.bleed.toFixed(3), hold:+e.bleedHold.toFixed(2), k:e.k}; }),
+  bbInfo:() => BB.map(b => { const p = b.c.clone().project(cam), w = srcOfInv(p.x, p.y); return {id:b.id, x:+((w[0] + 1) / 2 * W).toFixed(1), y:+((1 - w[1]) / 2 * H).toFixed(1), behind:p.z > 1}; }),
   state:() => ({mode, k:+kNow.toFixed(2), points:NPT, shift:+homeShift().toFixed(3), lastOpen, vpaused:video.paused, Q, px:+PX.toFixed(3), pxmax:+PXMAX_NOW.toFixed(3), parked, paused, gov:[GOV.skip, GOV.n, GOV.slow], bw:canvas.width, bh:canvas.height, eyes:EYES.map(e => [+e.gaze.x.toFixed(2), +e.gaze.y.toFixed(2)])})};
 })();
 </script>
