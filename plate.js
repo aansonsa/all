@@ -26,6 +26,8 @@ export function createPlate(THREE, renderer, opts) {
     float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }`;
 
   // the bends of the sheet, shared by the bake (where the letters and the outline follow them) and by the light pass (where they are shaded)
+  // byte render targets (no float colour buffer): a signed value is stored as v * scale + 0.5 so it survives the clamp to 0..1 (uEnc 1); float targets keep the plain value (uEnc 0)
+  const GLSL_ENC = `const float ENC_SL = 0.4, ENC_SD = 4.0;`;
   const GLSL_SHAPE = `
     const float SEED = 3.7;
     float lowfbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * vnoise(p); p = p * 2.07 + 11.3; a *= 0.5; } return s / 0.875; }
@@ -51,10 +53,11 @@ export function createPlate(THREE, renderer, opts) {
 
   /* ---------- crumple bake: slope of a crumpled sheet in RG, valley darkness in B, ridge glint in A (once per size) ---------- */
   const crumMat = new THREE.ShaderMaterial({
-    uniforms: { uAspect: { value: 1 }, uWarp: { value: 1 } },
+    uniforms: { uAspect: { value: 1 }, uWarp: { value: 1 }, uEnc: { value: 0 } },
     vertexShader: vert,
     fragmentShader: `
-      precision highp float; varying vec2 vUv; uniform float uAspect, uWarp;
+      precision highp float; varying vec2 vUv; uniform float uAspect, uWarp, uEnc;
+      ${GLSL_ENC}
       ${GLSL_NOISE}
       ${GLSL_SHAPE}
       vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
@@ -79,7 +82,8 @@ export function createPlate(THREE, renderer, opts) {
         float h0 = crumH(pm);
         vec2 slope = vec2(crumH(pm + vec2(e1, 0.0)) - crumH(pm - vec2(e1, 0.0)), crumH(pm + vec2(0.0, e1)) - crumH(pm - vec2(0.0, e1))) / (2.0 * e1);
         float lap = (crumH(pm + vec2(e2, 0.0)) + crumH(pm - vec2(e2, 0.0)) + crumH(pm + vec2(0.0, e2)) + crumH(pm - vec2(0.0, e2)) - 4.0 * h0) / e2;
-        gl_FragColor = vec4(slope * uWarp, clamp(lap * 1.3, 0.0, 1.0), clamp(-lap * 1.1, 0.0, 1.0));
+        vec2 sl = slope * uWarp;
+        gl_FragColor = vec4(uEnc > 0.5 ? sl * ENC_SL + 0.5 : sl, clamp(lap * 1.3, 0.0, 1.0), clamp(-lap * 1.1, 0.0, 1.0));
       }`,
     depthTest: false, depthWrite: false,
   });
@@ -88,10 +92,11 @@ export function createPlate(THREE, renderer, opts) {
 
   /* ---------- bake: relief in R, plate coverage in G, distance to the cut edge in B, scratches in A ---------- */
   const bakeMat = new THREE.ShaderMaterial({
-    uniforms: { tMask: { value: null }, tCrum: { value: null }, uRes: { value: new THREE.Vector2(512, 512) }, uAspect: { value: 1 }, uWarp: { value: 1 }, uSc: { value: 1 }, uSign: { value: o.relief === 'sunk' ? -1 : 1 }, uIns: { value: 0.03 }, uSoft: { value: 1 }, uTrench: { value: 1 } },
+    uniforms: { tMask: { value: null }, tCrum: { value: null }, uRes: { value: new THREE.Vector2(512, 512) }, uAspect: { value: 1 }, uWarp: { value: 1 }, uSc: { value: 1 }, uSign: { value: o.relief === 'sunk' ? -1 : 1 }, uIns: { value: 0.03 }, uSoft: { value: 1 }, uTrench: { value: 1 }, uEnc: { value: 0 } },
     vertexShader: vert,
     fragmentShader: `
-      precision highp float; varying vec2 vUv; uniform sampler2D tMask, tCrum; uniform vec2 uRes; uniform float uAspect, uWarp, uSc, uSign, uIns, uSoft, uTrench;
+      precision highp float; varying vec2 vUv; uniform sampler2D tMask, tCrum; uniform vec2 uRes; uniform float uAspect, uWarp, uSc, uSign, uIns, uSoft, uTrench, uEnc;
+      ${GLSL_ENC}
       ${GLSL_NOISE}
       ${GLSL_SHAPE}
       float maskBlur(vec2 uv, float rad){
@@ -135,7 +140,8 @@ export function createPlate(THREE, renderer, opts) {
         vec2 p = vec2(uv.x * uAspect, uv.y);
         vec2 pm = p - warpD(p);                                 // material coordinates: the outline, the letters and the scratches are bent together
         vec2 uvm = vec2(pm.x / uAspect, pm.y);
-        vec2 sh = texture2D(tCrum, uv).xy * 0.006;              // the crinkles carry the material sideways, so a word breaks and shifts across a crease
+        vec2 crs = texture2D(tCrum, uv).xy; if (uEnc > 0.5) crs = (crs - 0.5) / ENC_SL;
+        vec2 sh = crs * 0.006;              // the crinkles carry the material sideways, so a word breaks and shifts across a crease
         vec2 c = vec2(pm.x - 0.5 * uAspect, pm.y - 0.5) - sh * 0.8;
         float uw = min(uAspect, 1.0);                           // sizes of the bites follow the short side
         float edgeN = (fbm(pm * 3.0 + SEED) - 0.5) * 0.022 * uw + (fbm(pm * 13.0 + SEED) - 0.5) * 0.0075 + (fbm(pm * 52.0 + SEED) - 0.5) * 0.0026;
@@ -172,7 +178,7 @@ export function createPlate(THREE, renderer, opts) {
         float bevel = smoothstep(-0.011, 0.0, sd);
         float lip = smoothstep(-0.022, -0.014, sd) * (1.0 - smoothstep(-0.014, -0.008, sd));
         float h = 0.5 + 0.45 * uSign * stamp - 0.46 * bevel + 0.14 * lip;
-        gl_FragColor = vec4(h, inside, sd, scratches(pm));
+        gl_FragColor = vec4(h, inside, uEnc > 0.5 ? sd * ENC_SD + 0.5 : sd, scratches(pm));
       }`,
     depthTest: false, depthWrite: false,
   });
@@ -183,7 +189,7 @@ export function createPlate(THREE, renderer, opts) {
   const U = {
     tHeight: { value: null }, tCrum: { value: null }, uCanvas: { value: new THREE.Vector2(1, 1) }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uHRes: { value: new THREE.Vector2(512, 512) },
     uLight: { value: new THREE.Vector3(0.5, 0.5, 0.3) }, uTilt: { value: new THREE.Vector2(0, 0) }, uPower: { value: 1 }, uAmbient: { value: 0.07 },
-    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 }, uTiltK: { value: 1 }, uEdgeK: { value: 1 }, uInk: { value: 0 },
+    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 }, uTiltK: { value: 1 }, uEdgeK: { value: 1 }, uInk: { value: 0 }, uEnc: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, depthTest: false, depthWrite: false,
@@ -191,7 +197,8 @@ export function createPlate(THREE, renderer, opts) {
     fragmentShader: `
       precision highp float; varying vec2 vUv; uniform sampler2D tHeight, tCrum;
       uniform vec2 uCanvas, uHRes, uTilt; uniform vec4 uRect, uHover; uniform vec3 uLight;
-      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain, uTiltK, uEdgeK, uInk;
+      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain, uTiltK, uEdgeK, uInk, uEnc;
+      ${GLSL_ENC}
       ${GLSL_NOISE}
       ${GLSL_SHAPE}
       const vec3 BG = vec3(0.001518, 0.001518, 0.001821);                      // exactly #050506 after the sRGB conversion: the page black
@@ -220,6 +227,7 @@ export function createPlate(THREE, renderer, opts) {
           vec2 tl = uTilt * uTiltK;                                          // pointer tilt, scaled by the look: 0 on a desktop screen so the lettering never moves with the mouse
           vec2 q = hu + tl * (h0s.r - 0.5) * 0.012;                          // a little parallax: the punched parts shift against the tilt
           vec4 hs = texture2D(tHeight, q);
+          if (uEnc > 0.5) hs.b = (hs.b - 0.5) / ENC_SD;
           vec2 e = 1.0 / uHRes;
           float hl = H(q - vec2(e.x, 0.0)), hr = H(q + vec2(e.x, 0.0)), hd = H(q - vec2(0.0, e.y)), hup = H(q + vec2(0.0, e.y));
           // wider taps: the metal is concave in a groove and at the foot of a shoulder
@@ -233,6 +241,7 @@ export function createPlate(THREE, renderer, opts) {
           float punched = clamp(abs(hs.r - 0.5) * 7.0, 0.0, 1.0);
           float cf = uCr * mix(1.0, uFaceCr, punched);
           vec4 cr = texture2D(tCrum, q);
+          if (uEnc > 0.5) cr.xy = (cr.xy - 0.5) / ENC_SL;
           slope += cr.xy * cf;
           float crease = cr.z;
           // a little micro grain so the facets are not glass
@@ -357,6 +366,7 @@ export function createPlate(THREE, renderer, opts) {
     const w = canvas.width, h = canvas.height;
     if (!maskTex || maskTex.image !== canvas) { if (maskTex) maskTex.dispose(); maskTex = new THREE.CanvasTexture(canvas); maskTex.minFilter = maskTex.magFilter = THREE.LinearFilter; maskTex.generateMipmaps = false; }
     maskTex.needsUpdate = true;
+    const enc = floatOk() ? 0 : 1; crumMat.uniforms.uEnc.value = bakeMat.uniforms.uEnc.value = U.uEnc.value = enc;
     if (!heightRT || heightRT.width !== w || heightRT.height !== h) {
       if (heightRT) heightRT.dispose();
       heightRT = new THREE.WebGLRenderTarget(w, h, { type: floatOk() ? THREE.HalfFloatType : THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });

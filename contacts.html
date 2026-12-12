@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"},"integrity":{"./vendor/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","./plate.js":"sha384-xXYF9Cq/ZyMxB4Sew+W8Ad3bAEzyO6iFNZ3t6pKPqAB66adI8U6G+SoW1Nhovd4c"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"},"integrity":{"./vendor/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","./plate.js":"sha384-hLXjtDl2TDgewKCYQbpwiBBdMz5mYiziB4UsdVeswtUoK+34bJkiqu5wwkclidy3"}}</script>
 <style>
   :root { color-scheme: dark; --bg: #050506; }
   html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
@@ -32,12 +32,17 @@
   #fb a:last-child { margin-bottom: auto; }
   #fb a:focus-visible { outline: 2px solid #f2f2f2; outline-offset: 2px; }
   @media (min-width: 900px) { #fb a { font-size: 24px; } }
-  @media (prefers-contrast: more) { #links a:focus-visible { outline-width: 3px; } }
+  /* the control that stops the drifting light: out of sight until it takes the keyboard focus, then a light chip in the top left corner */
+  #pause { position: fixed; z-index: 6; top: 12px; left: 12px; margin: 0; box-sizing: border-box; padding: .6em .9em; border: 0; border-radius: .4em; background: #f2f2f2; color: #050506; font: 700 14px/1 "JetBrains Mono", ui-monospace, Menlo, monospace; letter-spacing: .08em; white-space: nowrap; cursor: pointer; }
+  #pause:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
+  #pause:focus-visible { outline: 2px solid #f2f2f2; outline-offset: 2px; }
+  @media (prefers-contrast: more) { #links a:focus-visible, #pause:focus-visible { outline-width: 3px; } }
 </style>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <nav id="links" aria-label="Contacts and links"></nav>
+<button type="button" id="pause" hidden>Pause light</button>
 <nav id="fb" hidden aria-label="Contacts and links">
   <a href="mailto:andrisansons06@gmail.com" target="_top">Email, andrisansons06@gmail.com</a>
   <a href="https://www.linkedin.com/in/andris-ansons-12a111322" target="_blank" rel="noopener noreferrer">LinkedIn</a>
@@ -93,8 +98,9 @@ const coarse = matchMedia('(pointer: coarse)');
 /* ---------- renderer and plate ---------- */
 const canvas = document.getElementById('gl');
 const fb = document.getElementById('fb');
+const pauseBtn = document.getElementById('pause');
 const showFallback = () => { fb.hidden = false; };
-let renderer = null, plate = null;
+let renderer = null, plate = null, lost = false;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   renderer.setClearColor(0x050506, 1);
@@ -268,6 +274,10 @@ function layout() {
     if ((h - top - bottom) / LINKS.length < rowMin) bottom = Math.max(110, h - top - LINKS.length * rowMin);
   }
   let rowH = (h - top - bottom) / LINKS.length;
+  // a short window (200 percent zoom, a phone on its side): a row never gets lower than ROW_MIN, the bottom bar gives way
+  const ROW_MIN = 40;
+  const fitRows = () => { if (rowH < ROW_MIN) { bottom = Math.max(narrow ? 96 : 64, h - top - LINKS.length * ROW_MIN); rowH = (h - top - bottom) / LINKS.length; } };
+  fitRows();
   const contentW = w - 2 * pad;
   const arrowShift = narrow ? 5 : Math.round(Math.min(48, Math.max(24, w * 0.024)));   // the link arrows sit this far in from the end of the rules, clear of the bent edge
   const axBase = w - pad - 4 - arrowShift;
@@ -313,6 +323,7 @@ function layout() {
       // too narrow for one line per link (a tablet standing up): the phone's rows, with a bar of about a fifth of the height
       bottom = Math.max(144, Math.min(bottom, h * 0.2, 210));
       rowH = (h - top - bottom) / LINKS.length;
+      fitRows();
     }
   }
 
@@ -459,7 +470,7 @@ function bent(b) {
 }
 
 function build() {
-  if (!plate || innerWidth < 2 || innerHeight < 2) return;   // no renderer, or a hidden / collapsed frame: the resize that shows it builds
+  if (!plate || lost || innerWidth < 2 || innerHeight < 2) return;   // no renderer, a lost context, or a hidden / collapsed frame: the restore or the resize that shows it builds
   // the rebuild replaces every link: keep the keyboard focus on the same one and drop a hover that belonged to a removed link
   const fi = window.__anchors ? window.__anchors.indexOf(document.activeElement) : -1;
   hoverEl = null; hoverTarget = 0;
@@ -497,12 +508,13 @@ function build() {
     a.addEventListener('blur', () => { if (hoverEl === a) hoverTarget = 0; kick(); });
   });
   if (fi >= 0) window.__anchors[fi].focus({ preventScroll: true });
+  pauseBtn.hidden = false;
   kick();
 }
 
 /* ---------- light, tilt, loop ---------- */
 const light = { x: 0.5, y: 0.35, tx: 0.5, ty: 0.35 };
-let tilt = { x: 0, y: 0, tx: 0, ty: 0 }, power = 0, powerT = 1, hoverEl = null, hoverTarget = 0, hoverA = 0, lastMove = -1e9, pointerIn = false, raf = 0, t0 = performance.now();
+let tilt = { x: 0, y: 0, tx: 0, ty: 0 }, power = 0, powerT = 1, hoverEl = null, hoverTarget = 0, hoverA = 0, lastMove = -1e9, pointerIn = false, raf = 0, t0 = performance.now(), paused = false;
 
 function plateUV(clientX, clientY) { return { x: (clientX - rect.x) / rect.w, y: (clientY - rect.y) / rect.h }; }
 function focusLight(a) { if (!a._uv) return; light.tx = a._uv.x + a._uv.w * 0.5; light.ty = a._uv.y + a._uv.h * 0.5; lastMove = performance.now(); pointerIn = true; }
@@ -519,38 +531,49 @@ addEventListener('pointerdown', (e) => { onMove(e); powerT = 1.25; kick(); }, { 
 addEventListener('pointerup', () => { powerT = 1; kick(); }, { passive: true });
 document.documentElement.addEventListener('mouseleave', () => { pointerIn = false; lastMove = performance.now(); kick(); });
 addEventListener('resize', () => { clearTimeout(build._t); build._t = setTimeout(build, 120); });
-// a lost context empties the baked height maps: keep the canvas and bake the plate again when the context comes back
-canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-canvas.addEventListener('webglcontextrestored', () => { build(); });
+// a lost context empties the baked height maps: the plain list of links stands in meanwhile, and the plate is baked again when the context comes back
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; linksEl.hidden = true; pauseBtn.hidden = true; showFallback(); });
+canvas.addEventListener('webglcontextrestored', () => { lost = false; linksEl.hidden = false; try { build(); fb.hidden = true; } catch (err) { showFallback(); } });
+// the pause control makes the light behave as with reduced motion: it stays where it is until it is resumed
+pauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Resume light' : 'Pause light';
+  if (paused) { light.tx = light.x; light.ty = light.y; }
+  kick();
+});
 document.addEventListener('visibilitychange', kick);
+// a host that is shown again after display:none keeps the window size, so no resize event comes: the canvas getting a size again wakes the loop
+if (window.ResizeObserver) new ResizeObserver(() => kick()).observe(canvas);
 
 function step(now) {
   raf = 0;
-  if (document.hidden) return;
+  if (document.hidden || lost || innerWidth < 2 || innerHeight < 2 || !canvas.clientWidth) return;   // nothing to draw (tab hidden, window 0x0, host display:none): sleep until kick() (visibilitychange, a resize that builds, the canvas getting a size again, the pointer)
   // never let a stray NaN live in the state: it would blank the whole sheet
   if (!isFinite(tilt.x + tilt.y + tilt.tx + tilt.ty + light.x + light.y + light.tx + light.ty + power + hoverA)) { tilt = { x: 0, y: 0, tx: 0, ty: 0 }; light.x = light.tx = 0.5; light.y = light.ty = 0.4; power = 1; hoverA = 0; }
   const t = (now - t0) / 1000, dt = Math.min(0.1, (now - (step._p || now)) / 1000) || 0; step._p = now;
   const idle = !pointerIn || now - lastMove > (coarse.matches ? 3500 : 6000);
-  // with no pointer the light drifts over the plate by itself (still when motion is reduced)
-  if (idle && !reduce.matches) { light.tx = 0.5 + 0.34 * Math.sin(t * 0.37) + 0.10 * Math.sin(t * 0.91 + 1.3); light.ty = 0.46 + 0.30 * Math.sin(t * 0.29 + 0.7) * Math.cos(t * 0.17); }
+  const still = reduce.matches || paused;
+  // with no pointer the light drifts over the plate by itself (still when motion is reduced or paused)
+  if (idle && !still) { light.tx = 0.5 + 0.34 * Math.sin(t * 0.37) + 0.10 * Math.sin(t * 0.91 + 1.3); light.ty = 0.46 + 0.30 * Math.sin(t * 0.29 + 0.7) * Math.cos(t * 0.17); }
   if (idle) { tilt.tx = 0.35 * Math.sin(t * 0.23); tilt.ty = 0.25 * Math.cos(t * 0.31); }
-  const f = reduce.matches ? 1 : 1 - Math.exp(-dt * (idle ? 3 : 11));
+  const f = still ? 1 : 1 - Math.exp(-dt * (idle ? 3 : 11));
   light.x += (light.tx - light.x) * f; light.y += (light.ty - light.y) * f;
-  const ft = reduce.matches ? 1 : 1 - Math.exp(-dt * 5);
+  const ft = still ? 1 : 1 - Math.exp(-dt * 5);
   tilt.x += (tilt.tx - tilt.x) * ft; tilt.y += (tilt.ty - tilt.y) * ft;
   power += (powerT - power) * (1 - Math.exp(-dt * 8));
   hoverA += (hoverTarget - hoverA) * (1 - Math.exp(-dt * 12));
-  const tl = reduce.matches ? { x: 0, y: 0 } : { x: tilt.x, y: tilt.y };
+  const tl = still ? { x: 0, y: 0 } : { x: tilt.x, y: tilt.y };
+  // more contrast: a faint beam and no hover lift keep every word at 4.5:1 or more, under the beam and on a hovered row
   plate.update(t, {
-    light: { x: light.x, y: light.y }, tilt: tl, power: contrast.matches ? 1.3 : power,
-    ambient: contrast.matches ? 0.45 : (idle ? 0.144 : 0.12), ink: contrast.matches ? 1 : 0, hover: hoverEl ? hoverEl._uv : null, hoverA,
+    light: { x: light.x, y: light.y }, tilt: tl, power: contrast.matches ? 0.15 : power,
+    ambient: contrast.matches ? 0.45 : (idle ? 0.144 : 0.12), ink: contrast.matches ? 1 : 0, hover: (hoverEl && !contrast.matches) ? hoverEl._uv : null, hoverA,
     steps: coarse.matches ? 7 : 10, lightZ: 0.22 + 0.04 * (power - 1),
   });
   plate.render();
   window.__plateFrames = (window.__plateFrames || 0) + 1;
   // keep drawing while anything moves; a still pointer on a still plate lets the loop sleep
   const moving = Math.abs(light.tx - light.x) > 0.0006 || Math.abs(light.ty - light.y) > 0.0006 || Math.abs(tilt.tx - tilt.x) > 0.002 || Math.abs(tilt.ty - tilt.y) > 0.002 || Math.abs(powerT - power) > 0.003 || Math.abs(hoverTarget - hoverA) > 0.004;
-  if (moving || (idle && !reduce.matches)) raf = requestAnimationFrame(step);
+  if (moving || (idle && !still)) raf = requestAnimationFrame(step);
 }
 function kick() { if (plate && !raf) raf = requestAnimationFrame(step); }
 
