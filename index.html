@@ -434,7 +434,21 @@
 
 <div id="track" aria-hidden="true"></div>
 
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"},"integrity":{"./vendor/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","./vendor/loaders/GLTFLoader.js":"sha384-oxY9vSeh7Mrt5WmhN8xfWoDRnmoW9krEiRBY7vJKaK90jMUidM0fhbUwcblpBgTu","./vendor/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf","./breathe.js":"sha384-WloHs11BkZ2kig5tmEHWAWzVMe0Zz8CQjkpflvst/JJMA/7UaBV/4nN13guqFq82","./props.js":"sha384-FTOtjAx4NsIV6hKzQZpuH18e4hIwhoJhdiqK2Mjw/M1pCV1TFoyMNDZ+5u/s4ES2","./photo.js":"sha384-3+L340vt2z2L3Ru4i2ksd/aPSx3zEtr1DDlUiiKDmKlYosARdfOUgI4+gj6Xqkha","./neck.js":"sha384-0EIZZLBoLJIL9QziW7VKpVk2WpHJrky0HnD1HJXJErn/wZVrD0InJEH1rl47a1iJ","./city.js":"sha384-g7b2mWaZZ15K4onQJjDU+r8GSmxnSh1lZGxWXl6QD5+YKUvv+kx284e2nzlM5X+B","./uipaint.js":"sha384-/oemWnsaS7LcXw/tEfz2l3NyD76e9PguAfWsNr5aStwUe6D9EFkGhuEj/tG5BQp0"}}</script>
+<link rel="modulepreload" href="./vendor/three.module.min.js" integrity="sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv">
+<link rel="modulepreload" href="./vendor/loaders/GLTFLoader.js" integrity="sha384-oxY9vSeh7Mrt5WmhN8xfWoDRnmoW9krEiRBY7vJKaK90jMUidM0fhbUwcblpBgTu">
+<link rel="modulepreload" href="./vendor/utils/BufferGeometryUtils.js" integrity="sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf">
+<link rel="modulepreload" href="./breathe.js" integrity="sha384-WloHs11BkZ2kig5tmEHWAWzVMe0Zz8CQjkpflvst/JJMA/7UaBV/4nN13guqFq82">
+<link rel="modulepreload" href="./props.js" integrity="sha384-FTOtjAx4NsIV6hKzQZpuH18e4hIwhoJhdiqK2Mjw/M1pCV1TFoyMNDZ+5u/s4ES2">
+<link rel="modulepreload" href="./photo.js" integrity="sha384-3+L340vt2z2L3Ru4i2ksd/aPSx3zEtr1DDlUiiKDmKlYosARdfOUgI4+gj6Xqkha">
+<link rel="modulepreload" href="./neck.js" integrity="sha384-0EIZZLBoLJIL9QziW7VKpVk2WpHJrky0HnD1HJXJErn/wZVrD0InJEH1rl47a1iJ">
+<link rel="modulepreload" href="./city.js" integrity="sha384-g7b2mWaZZ15K4onQJjDU+r8GSmxnSh1lZGxWXl6QD5+YKUvv+kx284e2nzlM5X+B">
+<link rel="modulepreload" href="./uipaint.js" integrity="sha384-/oemWnsaS7LcXw/tEfz2l3NyD76e9PguAfWsNr5aStwUe6D9EFkGhuEj/tG5BQp0">
+<link rel="preload" href="models/lv1.glb" as="fetch" crossorigin>
+<script>
+/* a classic script, so it also runs when the module cannot (a blocked or altered file, a browser without import maps): with no scene after 10 s the plain HTML card and sheet are shown; the module sets the mode itself when it does run */
+setTimeout(function () { if (!window.cvTest) { var g = document.getElementById('glass'); if (g) { g.classList.remove('painted'); g.dataset.mode = 'narrow'; } } }, 10000);
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
@@ -489,8 +503,10 @@ const glass = document.getElementById('glass'), stage = document.getElementById(
 
 /* ---------- renderer, camera, light ---------- */
 const canvas = document.getElementById('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); }
+catch (e) { glass.classList.remove('painted'); glass.dataset.mode = 'narrow'; }       // no WebGL: the plain HTML card and sheet stay on screen, nothing else runs
+if (renderer) renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 const scene = new THREE.Scene();
 scene.add(new THREE.AmbientLight(0xffffff, 2.2));
 const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(2, 3, 4); scene.add(sun);
@@ -667,7 +683,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 let transBurst = 0;                                                       // a skin change shakes the rows and widens the scanlines as well
 const fx = { nextBurst: rnd(1.5, 4), burstT: 0, burstDur: 1, bar: -1, barV: 0, barS: 0, nextBar: rnd(1, 3), hum: rnd(0, 1), dropT: 0, nextDrop: rnd(0.5, 2), scanPhase: rnd(0, 6) };
 function fxUpdate(dt, t) {
-  const lite = reduceMQ.matches || matchMedia('(prefers-contrast: more)').matches;
+  const lite = reduceMQ.matches || highContrast.matches;
   U.uLite.value = lite ? 1 : 0;
   U.uGrainT.value = lite ? 0 : Math.floor(t * 24);
   U.uScan.value = 0.20 + (lite ? 0 : 0.08 * Math.sin(t * 0.37 + fx.scanPhase) * Math.sin(t * 0.91));
@@ -707,7 +723,7 @@ function placeCardInfo(narrow) {
 }
 const headTopV = new THREE.Vector3();
 function resize() {
-  if (glass.clientWidth < 2 || glass.clientHeight < 2) return;
+  if (!renderer || glass.clientWidth < 2 || glass.clientHeight < 2) return;
   const W = glass.clientWidth, H = glass.clientHeight;
   const uiW = ui.clientWidth, uiH = ui.clientHeight;
   const baseCol = Math.round(Math.min(520, Math.max(300, uiW * 0.38)));
@@ -753,7 +769,7 @@ function resize() {
   city.layout(camera, W, H, rx, ry, rw, rh);
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   if (rt) rt.dispose();
-  rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: true, samples: coarse ? 2 : 4 });
+  rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: true, samples: coarse ? 2 : 4 });
   U.uRes.value.set(size.x, size.y); U.uPx.value = renderer.getPixelRatio(); city.setRes(size.x, size.y, W, H);
   fitCtl();
 }
@@ -777,8 +793,10 @@ function openCtl(on) { ctl.hidden = !on; ctlBtn.setAttribute('aria-expanded', St
 function setStatus(a, b) { statusEl.innerHTML = a + (b ? ' <small>' + b + '</small>' : ''); }
 function fail(a, b) { setStatus(a, b); openCtl(true); }
 
-// Artifacts do not serve .glb files, so each model ships as base64 text beside the page and is decoded here.
+// Each model ships as a binary .glb beside the page. The old base64 copy (.glb.txt) stays as a fallback and is decoded here.
 async function fetchGlb(id) {
+  const g = await fetch('models/' + id + '.glb');
+  if (g.ok) return g.arrayBuffer();
   const r = await fetch('models/' + id + '.glb.txt');
   if (!r.ok) throw new Error('model ' + id + ' answered ' + r.status);
   const bin = atob((await r.text()).trim()); const u8 = new Uint8Array(bin.length);
@@ -809,6 +827,7 @@ function build(id) {
       patchRig(rig); rigs[id] = rig; resolve(rig);
     }, reject);
   }));
+  p.catch(() => { if (cache.get(id) === p) cache.delete(id); });
   cache.set(id, p); return p;
 }
 
@@ -822,7 +841,7 @@ let actors = [];                      // what is on screen: [{ rig, role }]
 let shown = null;                     // the scene on screen
 let trans = null;                     // the glitch that is swapping scenes
 let flash = null;                     // { i, until } while a flash or the photo is the wanted scene
-let pendingFlash = null, prevP = null, booting = false, glitchOverride = null, landed = false;
+let pendingFlash = null, prevP = null, booting = false, glitchOverride = null, landed = false, retryAt = 0;
 let rot = 0, pairRot0 = 0, lookYaw = 0, lookPitch = 0, powered = true, cueFlip = 0, rotOverride = null, flashHold = false;     // the last two are test hooks
 const pointer = { x: 0, y: 0, tx: 0, ty: 0, cx: 0, cy: 0 };   // x and y drive the head and the boards, cx and cy are a slower copy that drives the camera
 const stepsEl = document.getElementById('steps');
@@ -839,6 +858,7 @@ POINTS.forEach((pt, i) => {
 });
 let lastK = -1;
 function paintSteps(k) {
+  if (k === lastK) return;
   [...stepsEl.children].forEach((b, i) => b.setAttribute('aria-current', i === k ? 'true' : 'false'));
   lastK = k;
 }
@@ -998,7 +1018,7 @@ function uiPainted(cv) {
   if (!glass.classList.contains('painted')) { glass.classList.add('painted'); U.uUiOn.value = 1; }
 }
 function syncPainter() {
-  if (highContrast.matches) { glass.classList.remove('painted'); U.uUiOn.value = 0; return; }       // people who ask for more contrast get the plain HTML
+  if (!renderer || highContrast.matches) { glass.classList.remove('painted'); U.uUiOn.value = 0; return; }       // people who ask for more contrast, or have no WebGL, get the plain HTML
   if (!painter) painter = createUiPaint({ root: screenEl, blocks: [sheet, cueEl, devEl, nextEl, cardEl], onPaint: uiPainted });
   else painter.request();
 }
@@ -1072,7 +1092,7 @@ function startTrans(sc) {
   const propOnly = shown && shown.kind === 'single' && sc.kind === 'single' && shown.id === sc.id;
   const mode = reduceMQ.matches ? 'fade' : propOnly ? 'prop' : 'cross';
   const g = { sc, mode, seq: false, dur: mode === 'fade' ? 260 : mode === 'prop' ? 640 : sc.kind === 'pair' ? 1500 : 1050, t0: 0, begun: false, ready: false, swapped: false, mid: false, out: actors.slice(), inn: [], strokeAt: 0 };
-  trans = g; Promise.all(ids.map(build)).then(() => { g.ready = true; }).catch((e) => { fail('Could not load a model', String(e && e.message || e)); trans = null; flash = null; });
+  trans = g; Promise.all(ids.map(build)).then(() => { g.ready = true; }).catch((e) => { fail('Could not load a model', String(e && e.message || e)); trans = null; flash = null; retryAt = performance.now() + 4000; });
 }
 function beginTrans(g, nowMs) {
   g.begun = true; g.t0 = nowMs;
@@ -1128,7 +1148,7 @@ const clock = new THREE.Clock(); let prev = 0;
 function frame() {
   requestAnimationFrame(frame);
   const t = clock.getElapsedTime(), dt = Math.min(0.1, t - prev); prev = t; const nowMs = performance.now();
-  if (!powered) return;
+  if (!powered || (renderer && !rt)) return;                        // not sized yet (a 0x0 iframe): nothing to draw
   const p = progress();
   const rotGap = p * TURNS * Math.PI * 2 - rot;
   rot += rotGap * (1 - Math.exp(-dt * 7));
@@ -1155,14 +1175,15 @@ function frame() {
   }
   prevP = p; landed = false;
   paintSteps(pointAt());
+  if (!renderer) return;                                            // no WebGL: the CV text follows the scroll, nothing else to run
 
-  if (!shown && !booting) { booting = true; build(POINTS[0].id).then(() => { show(sceneOf(POINTS[0])); }).catch((e) => fail('Could not load the first model', String(e && e.message || e))); }
+  if (!shown && !booting && nowMs >= retryAt) { booting = true; build(POINTS[0].id).then(() => { show(sceneOf(POINTS[0])); }).catch((e) => { fail('Could not load the first model', String(e && e.message || e)); booting = false; retryAt = performance.now() + 4000; }); }
 
   if (shown && !trans) {
     if (!flash && pendingFlash !== null) { flash = { i: pendingFlash, until: null }; placeFlash(POINTS[pendingFlash], p); pendingFlash = null; }
     if (flash && flash.until !== null && nowMs > flash.until && !flashHold) flash = null;
     const want = flash ? sceneOf(POINTS[flash.i]) : sceneOf(POINTS[baseAt(p)]);
-    if (!sameScene(shown, want)) startTrans(want);
+    if (!sameScene(shown, want) && nowMs >= retryAt) startTrans(want);
   }
 
   // glitch envelope: a low steady glitch while a model loads, then a rise and fall around the dissolve
@@ -1233,6 +1254,7 @@ function frame() {
 
 /* preload the rest quietly once the first character is on screen */
 (async function preload() {
+  if (!renderer) return;
   await build(POINTS[0].id);
   for (const id of ['lv3', 'dk1', 'dk3', 'dk2', 'it1', 'it2', 'sw']) { await build(id).catch(() => {}); await new Promise((r) => setTimeout(r, 60)); }
 })().catch((e) => fail('Could not load a model', String(e && e.message || e)));

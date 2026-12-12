@@ -183,7 +183,7 @@ export function createPlate(THREE, renderer, opts) {
   const U = {
     tHeight: { value: null }, tCrum: { value: null }, uCanvas: { value: new THREE.Vector2(1, 1) }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uHRes: { value: new THREE.Vector2(512, 512) },
     uLight: { value: new THREE.Vector3(0.5, 0.5, 0.3) }, uTilt: { value: new THREE.Vector2(0, 0) }, uPower: { value: 1 }, uAmbient: { value: 0.07 },
-    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 }, uTiltK: { value: 1 }, uEdgeK: { value: 1 },
+    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 }, uTiltK: { value: 1 }, uEdgeK: { value: 1 }, uInk: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, depthTest: false, depthWrite: false,
@@ -191,11 +191,12 @@ export function createPlate(THREE, renderer, opts) {
     fragmentShader: `
       precision highp float; varying vec2 vUv; uniform sampler2D tHeight, tCrum;
       uniform vec2 uCanvas, uHRes, uTilt; uniform vec4 uRect, uHover; uniform vec3 uLight;
-      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain, uTiltK, uEdgeK;
+      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain, uTiltK, uEdgeK, uInk;
       ${GLSL_NOISE}
       ${GLSL_SHAPE}
       const vec3 BG = vec3(0.001518, 0.001518, 0.001821);                      // exactly #050506 after the sRGB conversion: the page black
       const vec3 F0 = vec3(0.86, 0.87, 0.885);                                 // satin aluminium: a little below mirror silver, slightly cool
+      const float INKV = 0.92;                                                   // linear light of the flat letters in high contrast mode
       const float K = 0.0133;                                                   // full punch depth in plate-height units
       float H(vec2 uv){ return texture2D(tHeight, uv).r; }
       vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
@@ -301,6 +302,10 @@ export function createPlate(THREE, renderer, opts) {
           metal += beam * F * edge * litG * 0.90 + F * edge * uAmbient * 1.0 * (0.4 + 0.6 * env);
           col = mix(BG, metal, inside);
           col += (hash12(gl_FragCoord.xy) - 0.5) * (0.0035 + 0.010 * clamp(dot(metal, vec3(0.33)) * 3.0, 0.0, 1.0)) * inside;   // fine film grain on the metal only, quiet in the dark
+          if (uInk > 0.0) {                                                      // high contrast mode only: the stamped letters get a flat light fill (not the cut edge, not the lip)
+            float inkM = smoothstep(0.16, 0.26, abs(hs.r - 0.5)) * (1.0 - smoothstep(-0.016, -0.008, hs.b)) * inside;
+            col = mix(col, vec3(INKV), uInk * inkM);
+          }
         }
         gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         #include <colorspace_fragment>
@@ -373,6 +378,7 @@ export function createPlate(THREE, renderer, opts) {
     U.uPower.value = s.power == null ? 1 : s.power;
     U.uAmbient.value = s.ambient == null ? 0.07 : s.ambient;
     U.uSteps.value = s.steps || 10;
+    U.uInk.value = s.ink || 0;
     if (s.hover) U.uHover.value.set(s.hover.x, s.hover.y, s.hover.w, s.hover.h);
     U.uHoverA.value = s.hover ? (s.hoverA || 0) : 0;
   }
