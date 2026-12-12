@@ -141,10 +141,14 @@ export function createCity(THREE, base = 'riga/') {
     'dk/dk_nyhavn.png': [384, 55], 'dk/dk_gym.png': [320, 136], 'dk/dk_gym2.png': [320, 131], 'dk/dk_castle.png': [256, 211],
     'it/it_duomo.png': [320, 219], 'it/it_naba.png': [320, 154], 'it/it_court.png': [320, 133], 'it/it_galleria.png': [209, 256],
   };
-  const photos = {};                                   // one texture, one alpha mask and one material per file
+  const photos = {};                                   // one texture, one alpha mask and one material per file; the file itself is fetched when its country is asked for (loadCountry)
   const photo = (n) => photos[n] || (photos[n] = (() => {
     const mask = { w: 0, h: 0, a: null };              // the alpha of the cut-out, so the brush can tell a wall from the sky around it
-    const t = nearest(loader.load((n.includes('/') ? '' : base) + n, (tx) => {
+    const t = nearest(new THREE.Texture());
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    const P = { t, mask, cc: cur.key, started: null, mat: ps1(new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.5, fog: true, side: THREE.DoubleSide })) };
+    P.load = () => P.started || (P.started = new Promise((done) => loader.load((n.includes('/') ? '' : base) + n, (tx) => {
+      t.image = tx.image; t.needsUpdate = true;
       try {
         const im = tx.image, c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
         const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
@@ -152,10 +156,12 @@ export function createCity(THREE, base = 'riga/') {
         for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
         mask.w = c.width; mask.h = c.height; mask.a = a;
       } catch (e) { /* no pixels to read: the board counts as solid */ }
-    }));
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-    return { t, mask, mat: ps1(new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.5, fog: true, side: THREE.DoubleSide })) };
+      done();
+    }, undefined, () => done())));
+    return P;
   })());
+  // starts the files of one country ('LV', 'DK', 'IT'); safe to call again, every file is fetched once. The promise settles when they have all arrived or failed.
+  const loadCountry = (key) => Promise.all(Object.values(photos).filter((P) => P.cc === key).map((P) => P.load()));
   const board = (n, w, x, z, yaw, o = {}) => {
     const P = photo(n), ar = PX[n][1] / PX[n][0];
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * ar), P.mat);
@@ -613,5 +619,5 @@ export function createCity(THREE, base = 'riga/') {
     sun.color.setHex(M.sunL); sun.intensity = M.sunI; glow.material.color.setHex(M.glow); hazes.forEach((h) => h.m.material.color.setHex(M.fog));
   }
   const setRes = (rw, rh, W, H) => { const f = rh / (2 * Math.tan(30 * Math.PI / 360)); dust.userData.U.uScale.value = dust.userData.size * f; heroDust.userData.U.uScale.value = heroDust.userData.size * f * 1.6; };
-  return { scene, camera, group, world, key: () => act.key, worlds: W, layout, update, parallax: par, setMood, brush, setRes, setDream: (v) => { BR.uDream.value = v ? DREAM : 0; dust.visible = !!v; heroDust.visible = !!v; }, bindPass, patchHero, heroDust, court: courtM, ground, ring, hits, hero: HERO };
+  return { scene, camera, group, world, key: () => act.key, worlds: W, loadCountry, layout, update, parallax: par, setMood, brush, setRes, setDream: (v) => { BR.uDream.value = v ? DREAM : 0; dust.visible = !!v; heroDust.visible = !!v; }, bindPass, patchHero, heroDust, court: courtM, ground, ring, hits, hero: HERO };
 }

@@ -82,6 +82,8 @@
   .power[aria-pressed="true"] .cap { transform: translate(-50%, calc(-50% + 5 * var(--f))) scale(0.93); filter: brightness(0.82); }
   .power:active .cap { transform: translate(-50%, calc(-50% + 6 * var(--f))) scale(0.9); filter: brightness(0.74); }
   .power:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  /* an invisible layer brings the hit area to 32px where the bezel is thin (it shows nothing and changes no layout) */
+  .power::after { content: ''; position: absolute; inset: min(0px, calc((var(--pb) - 32px) / 2)); }
 
   /* screen content: power on and off is a collapse to a line, under 300ms */
   .screen { position: absolute; inset: 0; }
@@ -150,6 +152,8 @@
   .entry > summary, .entry > .sum { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.7em; }
   .entry > .sum { cursor: default; }
   .entry > summary::-webkit-details-marker { display: none; }
+  .entry > summary { position: relative; }
+  .entry > summary::after { content: ''; position: absolute; inset: -0.45em 0; }     /* invisible: the hit area grows into the padding of the entry, to 32px at the smallest text size */
   .entry .t { font-weight: 500; padding-left: 2ch; text-indent: -2ch; }
   .entry > summary .t::before { content: "+ "; color: var(--acc); font-weight: 500; }
   .entry[open] > summary .t::before { content: "- "; }
@@ -204,6 +208,7 @@
   /* phone: Controls sits on the bottom edge and the Scroll button stands right above it, both at the left so the feet stay free (24px is the height of a small button) */
   .glass[data-mode="narrow"] .cue { justify-self: start; margin-bottom: calc(24px + 0.75em); font-size: 0.85em; --ls: 0.08em; white-space: nowrap; padding: 0.25em 0.4em 0.3em; }
   .cue.dim { color: var(--org); }
+  .cue::after { content: ''; position: absolute; inset: -6px -4px; }        /* invisible: the hit area is at least 32px high on a phone too */
   .cue:active { transform: scale(0.97); }
   /* one arrow on each side of the word. The word carries trailing letter spacing, so the right arrow takes that off its gap. */
   .cue .arrow { display: inline; letter-spacing: 0; }
@@ -434,7 +439,7 @@
 
 <div id="track" aria-hidden="true"></div>
 
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"},"integrity":{"./vendor/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","./vendor/loaders/GLTFLoader.js":"sha384-oxY9vSeh7Mrt5WmhN8xfWoDRnmoW9krEiRBY7vJKaK90jMUidM0fhbUwcblpBgTu","./vendor/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf","./breathe.js":"sha384-WloHs11BkZ2kig5tmEHWAWzVMe0Zz8CQjkpflvst/JJMA/7UaBV/4nN13guqFq82","./props.js":"sha384-FTOtjAx4NsIV6hKzQZpuH18e4hIwhoJhdiqK2Mjw/M1pCV1TFoyMNDZ+5u/s4ES2","./photo.js":"sha384-3+L340vt2z2L3Ru4i2ksd/aPSx3zEtr1DDlUiiKDmKlYosARdfOUgI4+gj6Xqkha","./neck.js":"sha384-0EIZZLBoLJIL9QziW7VKpVk2WpHJrky0HnD1HJXJErn/wZVrD0InJEH1rl47a1iJ","./city.js":"sha384-g7b2mWaZZ15K4onQJjDU+r8GSmxnSh1lZGxWXl6QD5+YKUvv+kx284e2nzlM5X+B","./uipaint.js":"sha384-/oemWnsaS7LcXw/tEfz2l3NyD76e9PguAfWsNr5aStwUe6D9EFkGhuEj/tG5BQp0"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"},"integrity":{"./vendor/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","./vendor/loaders/GLTFLoader.js":"sha384-oxY9vSeh7Mrt5WmhN8xfWoDRnmoW9krEiRBY7vJKaK90jMUidM0fhbUwcblpBgTu","./vendor/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf","./breathe.js":"sha384-WloHs11BkZ2kig5tmEHWAWzVMe0Zz8CQjkpflvst/JJMA/7UaBV/4nN13guqFq82","./props.js":"sha384-FTOtjAx4NsIV6hKzQZpuH18e4hIwhoJhdiqK2Mjw/M1pCV1TFoyMNDZ+5u/s4ES2","./photo.js":"sha384-3+L340vt2z2L3Ru4i2ksd/aPSx3zEtr1DDlUiiKDmKlYosARdfOUgI4+gj6Xqkha","./neck.js":"sha384-0EIZZLBoLJIL9QziW7VKpVk2WpHJrky0HnD1HJXJErn/wZVrD0InJEH1rl47a1iJ","./city.js":"sha384-bIiDt4I3XyJZESo1PGXXtBAMHcB+6QX0198iFNtn49CjlCQeTOa3eBJAuK0rmO2W","./uipaint.js":"sha384-/oemWnsaS7LcXw/tEfz2l3NyD76e9PguAfWsNr5aStwUe6D9EFkGhuEj/tG5BQp0"}}</script>
 <link rel="modulepreload" href="./vendor/three.module.min.js" integrity="sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv">
 <link rel="modulepreload" href="./vendor/loaders/GLTFLoader.js" integrity="sha384-oxY9vSeh7Mrt5WmhN8xfWoDRnmoW9krEiRBY7vJKaK90jMUidM0fhbUwcblpBgTu">
 <link rel="modulepreload" href="./vendor/utils/BufferGeometryUtils.js" integrity="sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf">
@@ -442,7 +447,7 @@
 <link rel="modulepreload" href="./props.js" integrity="sha384-FTOtjAx4NsIV6hKzQZpuH18e4hIwhoJhdiqK2Mjw/M1pCV1TFoyMNDZ+5u/s4ES2">
 <link rel="modulepreload" href="./photo.js" integrity="sha384-3+L340vt2z2L3Ru4i2ksd/aPSx3zEtr1DDlUiiKDmKlYosARdfOUgI4+gj6Xqkha">
 <link rel="modulepreload" href="./neck.js" integrity="sha384-0EIZZLBoLJIL9QziW7VKpVk2WpHJrky0HnD1HJXJErn/wZVrD0InJEH1rl47a1iJ">
-<link rel="modulepreload" href="./city.js" integrity="sha384-g7b2mWaZZ15K4onQJjDU+r8GSmxnSh1lZGxWXl6QD5+YKUvv+kx284e2nzlM5X+B">
+<link rel="modulepreload" href="./city.js" integrity="sha384-bIiDt4I3XyJZESo1PGXXtBAMHcB+6QX0198iFNtn49CjlCQeTOa3eBJAuK0rmO2W">
 <link rel="modulepreload" href="./uipaint.js" integrity="sha384-/oemWnsaS7LcXw/tEfz2l3NyD76e9PguAfWsNr5aStwUe6D9EFkGhuEj/tG5BQp0">
 <link rel="preload" href="models/lv1.glb" as="fetch" crossorigin>
 <script>
@@ -537,7 +542,7 @@ let bgHex = PALETTE.LV.bg;
 /* ---------- screen pass: scene -> render target -> one full-screen shader ----------
    Always on. It does the glitch swap, and the tube itself: slight barrel warp, tape colour split and softness, random scanlines,
    a hum bar, a pass line, dropouts, film grain, a light grade and a vignette. Everything that moves is driven from the frame loop. */
-let rt = null;
+let rt = null, lost = false;                                  // lost: the GL context is gone (see the webglcontextlost handler below)
 const U = {
   tScene: { value: null }, uAmt: { value: 0 }, uFade: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 },
   uLite: { value: 0 }, uBurst: { value: 0 }, uBar: { value: -1 }, uBarS: { value: 0 }, uHumY: { value: 0.5 }, uDropS: { value: 0 }, uDropY: { value: 0.5 },
@@ -723,7 +728,8 @@ function placeCardInfo(narrow) {
 }
 const headTopV = new THREE.Vector3();
 function resize() {
-  if (!renderer || glass.clientWidth < 2 || glass.clientHeight < 2) return;
+  if (!renderer || lost) return;
+  if (glass.clientWidth < 2 || glass.clientHeight < 2) { if (rt) { rt.dispose(); rt = null; } return; }       // 0x0: nothing to draw into, frame() sleeps until a real size comes back
   const W = glass.clientWidth, H = glass.clientHeight;
   const uiW = ui.clientWidth, uiH = ui.clientHeight;
   const baseCol = Math.round(Math.min(520, Math.max(300, uiW * 0.38)));
@@ -771,7 +777,7 @@ function resize() {
   if (rt) rt.dispose();
   rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: true, samples: coarse ? 2 : 4 });
   U.uRes.value.set(size.x, size.y); U.uPx.value = renderer.getPixelRatio(); city.setRes(size.x, size.y, W, H);
-  fitCtl();
+  fitCtl(); wake();
 }
 let rszRaf = 0;
 const ro = new ResizeObserver(() => { cancelAnimationFrame(rszRaf); rszRaf = requestAnimationFrame(resize); });
@@ -829,6 +835,21 @@ function build(id) {
   }));
   p.catch(() => { if (cache.get(id) === p) cache.delete(id); });
   cache.set(id, p); return p;
+}
+/* lazy loading: a country (its models and its city photographs) is fetched when the scroll is at its story point or at the one before it, never all at once at the start.
+   Save-Data: only the country the scroll is in. A far jump asks for the country it lands in (startTrans), and the loading glitch covers the wait. */
+const CC_IDS = {}, ccStarted = {};
+POINTS.forEach((pt) => { const ids = CC_IDS[pt.cc] || (CC_IDS[pt.cc] = new Set()); ids.add(pt.id); if (pt.partner) ids.add(pt.partner); });
+function startCountry(cc) {                         // safe to call every frame: a country is started once, its models one after the other
+  if (!renderer || ccStarted[cc]) return;
+  ccStarted[cc] = true; city.loadCountry(cc);
+  (async () => { for (const id of CC_IDS[cc]) { await build(id).catch(() => {}); await new Promise((r) => setTimeout(r, 60)); } })();
+}
+function lookahead(p) {
+  let cur = null, nxt = null;
+  for (const pt of POINTS) { if (pt.p <= p + 1e-6) { if (!cur || pt.p > cur.p) cur = pt; } else if (!nxt || pt.p < nxt.p) nxt = pt; }
+  startCountry(cur.cc);
+  if (nxt && !(navigator.connection && navigator.connection.saveData)) startCountry(nxt.cc);
 }
 
 /* ---------- look-at: the turn is shared by three bones (neck, neckMid, Head), see neck.js ---------- */
@@ -1007,7 +1028,7 @@ const highContrast = matchMedia('(prefers-contrast: more)');
 U.tUI.value = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); U.tUI.value.needsUpdate = true;
 let uiTex = null, uiKey = '', painter = null;
 function uiPainted(cv) {
-  if (highContrast.matches) return;
+  if (highContrast.matches || lost) return;
   const key = cv.width + 'x' + cv.height;
   if (!uiTex || key !== uiKey) {
     if (uiTex) uiTex.dispose();
@@ -1029,7 +1050,7 @@ syncPainter();
 const pwr = document.getElementById('pwr');
 function setPower(on) {
   powered = on; glass.dataset.power = on ? 'on' : 'off'; pwr.setAttribute('aria-pressed', String(on));
-  if (on) resize();
+  if (on) { resize(); wake(); }
 }
 pwr.addEventListener('click', () => setPower(!powered));
 if (reduceMQ.matches) pwr.setAttribute('aria-pressed', 'true'); else setTimeout(() => pwr.setAttribute('aria-pressed', 'true'), 160);
@@ -1092,7 +1113,8 @@ function startTrans(sc) {
   const propOnly = shown && shown.kind === 'single' && sc.kind === 'single' && shown.id === sc.id;
   const mode = reduceMQ.matches ? 'fade' : propOnly ? 'prop' : 'cross';
   const g = { sc, mode, seq: false, dur: mode === 'fade' ? 260 : mode === 'prop' ? 640 : sc.kind === 'pair' ? 1500 : 1050, t0: 0, begun: false, ready: false, swapped: false, mid: false, out: actors.slice(), inn: [], strokeAt: 0 };
-  trans = g; Promise.all(ids.map(build)).then(() => { g.ready = true; }).catch((e) => { fail('Could not load a model', String(e && e.message || e)); trans = null; flash = null; retryAt = performance.now() + 4000; });
+  trans = g; startCountry(sc.cc);
+  Promise.all(ids.map(build).concat(Promise.race([city.loadCountry(sc.cc), new Promise((r) => setTimeout(r, 4000))]))).then(() => { g.ready = true; }).catch((e) => { fail('Could not load a model', String(e && e.message || e)); trans = null; flash = null; retryAt = performance.now() + 4000; });
 }
 function beginTrans(g, nowMs) {
   g.begun = true; g.t0 = nowMs;
@@ -1144,11 +1166,16 @@ function sweepStroke(u) {
 }
 
 /* ---------- frame ---------- */
-const clock = new THREE.Clock(); let prev = 0;
+const clock = new THREE.Clock(); let prev = 0, raf = 0;
+/* the loop sleeps while the power is off, the glass has no size (no render target), the context is lost or the page is hidden. Exactly one chain: wake() does nothing while one is pending.
+   It is called from setPower(true), from resize() once the size is real, from the visibilitychange event and from webglcontextrestored. */
+const asleep = () => document.hidden || !powered || lost || (renderer && !rt);
+function wake() { if (raf || asleep()) return; prev = clock.getElapsedTime(); raf = requestAnimationFrame(frame); }
 function frame() {
-  requestAnimationFrame(frame);
+  raf = 0;
+  if (asleep()) return;
+  raf = requestAnimationFrame(frame);
   const t = clock.getElapsedTime(), dt = Math.min(0.1, t - prev); prev = t; const nowMs = performance.now();
-  if (!powered || (renderer && !rt)) return;                        // not sized yet (a 0x0 iframe): nothing to draw
   const p = progress();
   const rotGap = p * TURNS * Math.PI * 2 - rot;
   rot += rotGap * (1 - Math.exp(-dt * 7));
@@ -1176,6 +1203,7 @@ function frame() {
   prevP = p; landed = false;
   paintSteps(pointAt());
   if (!renderer) return;                                            // no WebGL: the CV text follows the scroll, nothing else to run
+  lookahead(p);
 
   if (!shown && !booting && nowMs >= retryAt) { booting = true; build(POINTS[0].id).then(() => { show(sceneOf(POINTS[0])); }).catch((e) => { fail('Could not load the first model', String(e && e.message || e)); booting = false; retryAt = performance.now() + 4000; }); }
 
@@ -1252,12 +1280,14 @@ function frame() {
   renderer.render(postScene, postCam);
 }
 
-/* preload the rest quietly once the first character is on screen */
-(async function preload() {
-  if (!renderer) return;
-  await build(POINTS[0].id);
-  for (const id of ['lv3', 'dk1', 'dk3', 'dk2', 'it1', 'it2', 'sw']) { await build(id).catch(() => {}); await new Promise((r) => setTimeout(r, 60)); }
-})().catch((e) => fail('Could not load a model', String(e && e.message || e)));
+document.addEventListener('visibilitychange', wake);
+/* a lost GL context (a GPU reset, memory pressure): stop drawing and show the plain HTML card and sheet, the same fallback as when WebGL can not be created.
+   When the browser gives the context back, three.js rebuilds its own GL state; the render target is made again here and the loop and the painted text resume. */
+if (renderer) {
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; canvas.style.visibility = 'hidden'; glass.classList.remove('painted'); glass.dataset.mode = 'narrow'; U.uUiOn.value = 0; });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; canvas.style.visibility = ''; resize(); syncPainter(); wake(); });
+}
+startCountry(POINTS[0].cc);                                         // the first country starts at once; the others follow the scroll (lookahead)
 
 window.cvTest = {
   rig: () => (actors[0] && actors[0].rig), actors: () => actors.map((a) => a.rig.id + ':' + a.role),
@@ -1272,7 +1302,7 @@ window.cvTest = {
   city: () => city, camera: () => camera,
   setChannel, setPower,
 };
-resize(); renderSheet(); paintSteps(0); frame();
+resize(); renderSheet(); paintSteps(0); wake();
 </script>
 <script id="live-go">
 /* live only: the See next links start the same page curtain as the header links of the site (it falls from the top, the name of the page
