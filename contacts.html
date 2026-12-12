@@ -17,6 +17,11 @@
   #links a { position: fixed; display: block; box-sizing: border-box; border-radius: 6px; color: transparent; text-decoration: none; -webkit-tap-highlight-color: transparent; outline: none; cursor: pointer; }
   #links a .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #links a:focus-visible { outline: 2px solid #f2f2f2; outline-offset: 2px; }
+  /* the note that the e-mail address was copied: a light chip on the e-mail row, readable on the dark plate (about 18 to 1) */
+  #copied { position: fixed; z-index: 5; top: 0; right: 0; transform: translateY(-50%); pointer-events: none; opacity: 0; visibility: hidden; box-sizing: border-box; padding: 8px 11px; border-radius: 6px; background: #f2f2f2; color: #050506; font: 700 13px/1 "JetBrains Mono", ui-monospace, Menlo, monospace; letter-spacing: .1em; white-space: nowrap; transition: opacity 180ms ease, visibility 0s linear 180ms; }
+  #copied.on { opacity: 1; visibility: visible; transition: opacity 180ms ease; }
+  #status { position: fixed; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { #copied, #copied.on { transition: none; } }
   noscript { position: fixed; inset: 0; display: grid; place-items: center; color: #ddd; }
   @media (prefers-contrast: more) { #links a:focus-visible { outline-width: 3px; } }
 </style>
@@ -24,6 +29,8 @@
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <nav id="links" aria-label="Contacts and links"></nav>
+<div id="copied" aria-hidden="true"></div>
+<div id="status" role="status" aria-live="polite"></div>
 <noscript>
   <p>
     <a href="mailto:andrisansons06@gmail.com" style="color:#ddd">andrisansons06@gmail.com</a> /
@@ -39,9 +46,9 @@ import * as THREE from 'three';
 import { createPlate } from './plate.js';
 
 /* ---------- the content: one row per link ---------- */
-/* the e-mail comes first; LinkedIn has no handle text on purpose; the two Instagram accounts and the Telegram channel carry a stamped tag */
+/* the e-mail comes first and its big stamped text is the address itself (a click copies it and opens the mail app); LinkedIn has no handle text on purpose; the two Instagram accounts and the Telegram channel carry a stamped tag */
 const LINKS = [
-  { name: 'EMAIL',     tag: '',         text: 'andrisansons06@gmail.com',      url: 'mailto:andrisansons06@gmail.com', label: 'Email, andrisansons06@gmail.com', mail: true },
+  { name: 'ANDRISANSONS06@GMAIL.COM', tag: '', text: '',                      url: 'mailto:andrisansons06@gmail.com', label: 'Email, andrisansons06@gmail.com', mail: true },
   { name: 'LINKEDIN',  tag: '',         text: '',                              url: 'https://www.linkedin.com/in/andris-ansons-12a111322', label: 'LinkedIn' },
   { name: 'INSTAGRAM', tag: 'CREATIVE', text: '@aaa.aaa.aaa.aaa.aaa.aaaaaa',   url: 'https://www.instagram.com/aaa.aaa.aaa.aaa.aaa.aaaaaa', label: 'Instagram, creative account, @aaa.aaa.aaa.aaa.aaa.aaaaaa' },
   { name: 'INSTAGRAM', tag: 'PERSONAL', text: '@a.ansons.a',                   url: 'https://www.instagram.com/a.ansons.a', label: 'Instagram, personal account, @a.ansons.a' },
@@ -67,7 +74,7 @@ renderer.setClearColor(0x050506, 1);
 const plate = createPlate(THREE, renderer, { relief: RELIEF });
 const linksEl = document.getElementById('links');
 
-let W = 0, H = 0, DPR = 1, rect = { x: 0, y: 0, w: 0, h: 0 }, rows = [], nextRows = [], bakeScale = 1;
+let W = 0, H = 0, DPR = 1, rect = { x: 0, y: 0, w: 0, h: 0 }, rows = [], nextRows = [], bakeScale = 1, mailInfo = null;
 const maskCv = document.createElement('canvas'), mctx = maskCv.getContext('2d');
 
 const FONT_BIG = '"Anton", "Arial Narrow", Impact, sans-serif';
@@ -147,6 +154,28 @@ function arrow(cx, cy, s, lw, rng, g) {
   mctx.restore();
 }
 
+/* the e-mail row: the address is the big stamped text. One line at the shared size when it fits, one line a little smaller,
+   and below minShare of the shared size two lines split at the @ (so it stays big and readable) */
+function mailPlan(name, maxSize, availW, rowH, minShare) {
+  const nf = '400 100px ' + FONT_BIG, em = (s) => measureRun(s, 100, nf, 0) / 100;
+  const one = Math.min(maxSize, availW * 0.97 / em(name));
+  if (one >= maxSize * minShare) return { lines: [name], size: one };
+  const k = name.indexOf('@'), l1 = name.slice(0, k), l2 = name.slice(k);
+  let size = Math.min(maxSize, availW * 0.97 / Math.max(em(l1), em(l2)));
+  const need = capH(size, '400 ' + size + 'px ' + FONT_BIG) * 2 + size * 0.3;
+  if (need > rowH * 0.8) size *= rowH * 0.8 / need;
+  return { lines: [l1, l2], size };
+}
+function drawMailRow(plan, yc, pad, rng) {
+  const nf = '400 ' + plan.size + 'px ' + FONT_BIG, cap = capH(plan.size, nf), gapL = plan.size * 0.3, n = plan.lines.length;
+  const y = yc - (cap * n + gapL * (n - 1)) / 2;
+  plan.lines.forEach((ln, k) => {
+    const by = y + cap * (k + 1) + gapL * k + (rng() - 0.5) * 3, lw = measureRun(ln, plan.size, nf, 0);
+    turned(pad + lw / 2, by - cap / 2, (rng() - 0.5) * 3.0, () => stampRun(ln, pad, by, plan.size, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
+  });
+  return { y, cap };
+}
+
 /* ---------- the layout, in css px inside the plate; everything is drawn into the mask ---------- */
 function layout() {
   const w = rect.w, h = rect.h, S = bakeScale;
@@ -193,6 +222,7 @@ function layout() {
     const fit = (sub) => {
       let ns = 112;                                      // the widest the type may go; the width of the rows below limits it
       LINKS.forEach((L) => {
+        if (L.mail) return;                              // the e-mail row sizes itself, so the other rows keep their size
         const tagStr = L.tag ? '[' + L.tag + ']' : '';
         const nameEm = measureRun(L.name, 100, nfD, 0) / 100 + (tagStr ? 0.5 + measureRun(tagStr, 100, nfD, 0) / 100 : 0);
         const handleW = L.text ? measureRun(L.text, 100, hfD, 0) / 100 * sub : 0;
@@ -217,11 +247,12 @@ function layout() {
     const nfP = '400 100px ' + FONT_BIG, arrowRoom = 42;
     let ns = Math.min(rowH * 0.40, w * 0.165, 54);
     LINKS.forEach((L) => {
+      if (L.mail) return;                                // the e-mail row sizes itself (two lines when one line would be small)
       const em = measureRun(L.name, 100, nfP, 0) / 100 + (L.tag ? 0.42 + measureRun('[' + L.tag + ']', 100, nfP, 0) / 100 : 0);
       ns = Math.min(ns, (contentW - arrowRoom) / em);
     });
     const longestH = LINKS.reduce((m, l) => Math.max(m, l.text ? l.text.length : 0), 1);
-    P = { ns, sub: Math.max(12, Math.min(Math.max(18.5, ns * 0.42), contentW * 0.96 / (longestH * 0.6))), gap: Math.max(8, ns * 0.3), arrowS: Math.max(10, Math.min(18, ns * 0.36)) };
+    P = { ns, room: arrowRoom, sub: Math.max(12, Math.min(Math.max(18.5, ns * 0.42), contentW * 0.96 / (longestH * 0.6))), gap: Math.max(8, ns * 0.3), arrowS: Math.max(10, Math.min(18, ns * 0.36)) };
   }
 
   const outRows = [];
@@ -231,6 +262,14 @@ function layout() {
     // the rule between rows, struck slightly out of level
     if (i > 0) turned(w / 2, y0, (rng() - 0.5) * 0.9, () => wobbleLine(pad, y0, w - pad, y0, narrow ? 2.6 : 4, rng, 0.8, 0.85));
 
+    if (D && L.mail) {
+      // the address itself as the big stamped text, the big arrow at the far right
+      const plan = mailPlan(L.name, D.ns, axBase - D.arrowS - D.arrowLw - 26 - pad, rowH, 0.62);
+      drawMailRow(plan, yc, pad, rng);
+      mailInfo = { mode: 'desktop', size: plan.size, lines: plan.lines.length, shared: D.ns, x: pad, chipRight: axBase - D.arrowLw * 0.5 - D.arrowS * 0.4 + 39, chipY: yc };
+      arrowSolid(axBase - D.arrowLw * 0.5, yc - D.arrowS / 2, D.arrowS, D.arrowLw, rng, 1.0);
+      return;
+    }
     if (D) {
       // the name, then its tag in square brackets at the same size, the handle and a big arrow at the far right
       const nameSize = D.ns, nf = '400 ' + nameSize + 'px ' + FONT_BIG, cap = capH(nameSize, nf);
@@ -252,6 +291,12 @@ function layout() {
       return;
     }
 
+    if (P && L.mail) {
+      const plan = mailPlan(L.name, P.ns, contentW - P.room, rowH, 0.85), m = drawMailRow(plan, yc, pad, rng);
+      mailInfo = { mode: 'phone', size: plan.size, lines: plan.lines.length, shared: P.ns, x: pad, chipRight: axBase + 6, chipY: yc };
+      arrow(axBase - P.arrowS * 0.2, m.y + m.cap / 2 - P.arrowS * 0.5, P.arrowS, Math.max(2.2, P.sub * 0.2), rng);
+      return;
+    }
     if (P) {
       const nameSize = P.ns, nf = '400 ' + nameSize + 'px ' + FONT_BIG, cap = capH(nameSize, nf);
       const tagStr = L.tag ? '[' + L.tag + ']' : '';
@@ -356,7 +401,7 @@ function build() {
   linksEl.textContent = '';
   const mk = (box, href, label, key) => {
     const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', label + ', opens in a new tab');
-    if (/^mailto:/.test(href)) { a.removeAttribute('target'); a.removeAttribute('rel'); a.setAttribute('aria-label', label + ', opens your mail app'); }
+    if (/^mailto:/.test(href)) { a.target = '_top'; a.removeAttribute('rel'); a.dataset.mail = '1'; a.setAttribute('aria-label', label + ', copies the address and opens your mail app'); }
     if (key) { a.target = '_top'; a.removeAttribute('rel'); a.dataset.go = key; a.setAttribute('aria-label', label); }
     a.style.left = (rect.x + box.x) + 'px'; a.style.top = (rect.y + box.y) + 'px'; a.style.width = box.w + 'px'; a.style.height = box.h + 'px';
     const s = document.createElement('span'); s.className = 'sr'; s.textContent = label; a.appendChild(s);
@@ -433,7 +478,8 @@ window.cvPlate = {
   setTilt(x, y) { tilt.tx = tilt.x = x; tilt.ty = tilt.y = y; kick(); },
   hover(i) { hoverEl = i == null ? null : window.__anchors[i]; hoverTarget = i == null ? 0 : 1; hoverA = hoverTarget; kick(); },
   probe() { plate.render(); const gl = renderer.getContext(); const out = []; for (const [fx, fy] of [[0.5, 0.5], [0.2, 0.3], [0.05, 0.05], [0.9, 0.9]]) { const px = new Uint8Array(4); gl.readPixels(Math.round(fx * gl.drawingBufferWidth), Math.round(fy * gl.drawingBufferHeight), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); out.push(Array.from(px)); } return { out, err: gl.getError(), lost: gl.isContextLost(), dw: gl.drawingBufferWidth, dh: gl.drawingBufferHeight }; },
-  state() { return { W, H, rect, rows, nextRows, relief: RELIEF, frames: window.__plateFrames || 0, floatRT: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') }; },
+  chipPos() { if (!mailInfo) return null; const c = plate.warpPx(mailInfo.chipRight - 38, mailInfo.chipY); return { right: rect.x + mailInfo.chipRight + c.dx, y: rect.y + mailInfo.chipY + c.dy }; },
+  state() { return { W, H, rect, rows, nextRows, mail: mailInfo, relief: RELIEF, frames: window.__plateFrames || 0, floatRT: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') }; },
 };
 
 /* ---------- start: wait for the fonts so the stamped letters are the real ones ---------- */
@@ -468,6 +514,54 @@ window.cvPlate = {
       }
     } catch (err) {}
     try { (window.top || window).location.href = a.href; } catch (err2) { window.location.href = a.href; }
+  }, true);
+})();
+
+/* the e-mail row: a click copies the address, says so on the plate, and then asks the top page to open the mail app
+   (a mail link inside a frame is not handed on by every browser, and with no mail app it does nothing visible, so the copy is the sure part) */
+(function () {
+  var ADDR = 'andrisansons06@gmail.com', chip = document.getElementById('copied'), status = document.getElementById('status'), hideT = 0, sayT = 0;
+  window.__aaaMailTries = 0;
+  function legacyCopy(t) {
+    var ta = document.createElement('textarea'), ok = false, keep = document.activeElement;
+    ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { ta.setSelectionRange(0, t.length); ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    try { if (keep && keep.focus) keep.focus(); } catch (e2) {}
+    return ok;
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return legacyCopy(t); }); } catch (e) {}
+    }
+    return Promise.resolve(legacyCopy(t));
+  }
+  function show(msg, a) {
+    var r = a.getBoundingClientRect(), pos = window.cvPlate && window.cvPlate.chipPos ? window.cvPlate.chipPos() : null;
+    if (!pos) pos = { right: r.right - 20, y: r.top + r.height / 2 };
+    chip.textContent = msg;
+    chip.style.top = pos.y + 'px';
+    chip.style.right = Math.max(8, innerWidth - pos.right) + 'px';
+    chip.classList.add('on');
+    clearTimeout(hideT); hideT = setTimeout(function () { chip.classList.remove('on'); }, 2200);
+  }
+  function say(msg) { status.textContent = ''; clearTimeout(sayT); sayT = setTimeout(function () { status.textContent = msg; }, 30); }
+  function openMail() {
+    window.__aaaMailTries++;
+    var u = 'mailto:' + ADDR;
+    try { (window.top || window).location.href = u; } catch (e) { window.location.href = u; }
+  }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[data-mail]') : null;
+    if (!a) return;
+    e.preventDefault();
+    copyText(ADDR).then(function (ok) {
+      show(ok ? 'COPIED' : 'OPENING MAIL', a);
+      say(ok ? 'Email address copied: ' + ADDR : 'Opening your mail app');
+      openMail();
+    });
   }, true);
 })();
 
