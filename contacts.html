@@ -17,8 +17,9 @@
   #links a { position: fixed; display: block; box-sizing: border-box; border-radius: 6px; color: transparent; text-decoration: none; -webkit-tap-highlight-color: transparent; outline: none; cursor: pointer; }
   #links a .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #links a:focus-visible { outline: 2px solid #f2f2f2; outline-offset: 2px; }
-  /* the note that the e-mail address was copied: a light chip on the e-mail row, readable on the dark plate (about 18 to 1) */
-  #copied { position: fixed; z-index: 5; top: 0; right: 0; transform: translateY(-50%); pointer-events: none; opacity: 0; visibility: hidden; box-sizing: border-box; padding: 8px 11px; border-radius: 6px; background: #f2f2f2; color: #050506; font: 700 13px/1 "JetBrains Mono", ui-monospace, Menlo, monospace; letter-spacing: .1em; white-space: nowrap; transition: opacity 180ms ease, visibility 0s linear 180ms; }
+  /* the note that the e-mail address was copied: a light chip right after the address, readable on the dark plate (about 18 to 1).
+     Its size (font-size) is set from the script, in proportion to the stamped address, so it stays readable when the page is scaled down; the padding follows the font in em */
+  #copied { position: fixed; z-index: 5; top: 0; left: 0; transform: translateY(-50%); pointer-events: none; opacity: 0; visibility: hidden; box-sizing: border-box; padding: .5em .7em .5em .8em; border-radius: .4em; background: #f2f2f2; color: #050506; font: 700 1em/1 "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 20px; letter-spacing: .1em; white-space: nowrap; transition: opacity 180ms ease, visibility 0s linear 180ms; }
   #copied.on { opacity: 1; visibility: visible; transition: opacity 180ms ease; }
   #status { position: fixed; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { #copied, #copied.on { transition: none; } }
@@ -46,7 +47,7 @@ import * as THREE from 'three';
 import { createPlate } from './plate.js';
 
 /* ---------- the content: one row per link ---------- */
-/* the e-mail comes first and its big stamped text is the address itself (a click copies it and opens the mail app); LinkedIn has no handle text on purpose; the two Instagram accounts and the Telegram channel carry a stamped tag */
+/* the e-mail comes first and its big stamped text is the address itself (a click copies it; on a phone or tablet it also opens the mail app); LinkedIn has no handle text on purpose; the two Instagram accounts and the Telegram channel carry a stamped tag */
 const LINKS = [
   { name: 'ANDRISANSONS06@GMAIL.COM', tag: '', text: '',                      url: 'mailto:andrisansons06@gmail.com', label: 'Email, andrisansons06@gmail.com', mail: true },
   { name: 'LINKEDIN',  tag: '',         text: '',                              url: 'https://www.linkedin.com/in/andris-ansons-12a111322', label: 'LinkedIn' },
@@ -84,7 +85,39 @@ const FONT_MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const grey = (g) => { const v = Math.round(Math.max(0, Math.min(1, g)) * 255); return 'rgb(' + v + ',' + v + ',' + v + ')'; };
 
+/* the zero of the e-mail gets a stick through it, so it cannot be read as the letter O.
+   Where the stick goes is measured once from the real glyph: the middle of the digit, and how far out along a ray from there
+   the middle of its outline lies (the stick ends on the outline, so it joins it) */
+let zeroGeo = null;
+function zeroGeometry() {
+  if (zeroGeo) return zeroGeo;
+  const S = 240, cv = document.createElement('canvas'); cv.width = S * 2; cv.height = S * 2;
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  c.font = '400 ' + S + 'px ' + FONT_BIG; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
+  const base = S * 1.5, m = c.measureText('0');
+  c.fillText('0', S, base);
+  const L = m.actualBoundingBoxLeft, R = m.actualBoundingBoxRight, A = m.actualBoundingBoxAscent, D = m.actualBoundingBoxDescent;
+  const cx = S + (R - L) / 2, cy = base + (D - A) / 2;          // the middle of the ink of the digit
+  const px = c.getImageData(0, 0, cv.width, cv.height).data;
+  const on = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi >= 0 && yi >= 0 && xi < cv.width && yi < cv.height && px[(yi * cv.width + xi) * 4 + 3] > 127; };
+  const ray = (dx, dy) => { let a = -1; for (let d = 0; d < S * 1.2; d += 0.5) { const k = on(cx + dx * d, cy + dy * d); if (a < 0 && k) a = d; else if (a >= 0 && !k) return { mid: (a + d) / 2, thick: d - a }; } return { mid: 0, thick: 0 }; };
+  const w = R + L, h = A + D, n = Math.hypot(w, h) || 1, ax = w / n, ay = -h / n;     // the diagonal of the ink box, up and to the right
+  const diag = ray(ax, ay), side = ray(1, 0);
+  zeroGeo = { dx: (cx - S) / S, dy: (cy - base) / S, ax, ay, diag: diag.mid / S, side: side.thick / S };
+  return zeroGeo;
+}
+/* drawn inside the letter's own transform, so the stick leans, sizes and sinks with its zero.
+   It runs on the diagonal of the digit, the usual crossed zero: the counter of this typeface is narrow, so a stick straight up and down
+   would only read as a second line inside it, and a heavier one would close the counter. A third of the side stroke keeps both halves open. */
+function zeroStick(size, cap, g) {
+  const Z = zeroGeometry(), x = Z.dx * size, y = cap + Z.dy * size, d = Z.diag * size;
+  mctx.strokeStyle = grey(g); mctx.lineWidth = Math.max(1.6, Z.side * size * 0.35); mctx.lineCap = 'butt';
+  mctx.beginPath(); mctx.moveTo(x - Z.ax * d, y - Z.ay * d); mctx.lineTo(x + Z.ax * d, y + Z.ay * d);
+  mctx.stroke();
+}
+
 /* draws one run of text letter by letter into the mask; the grey level of a letter is how deep it was punched.
+   o.zero puts a stick through every 0 of the run.
    returns the extent of the run (before the group rotation) */
 function stampRun(str, x, base, size, font, rng, o) {
   o = Object.assign({ rot: 4.2, dy: 0.05, dsz: 0.06, skew: 0.09, trk: 0, g0: 0.66, g1: 1.0, ghost: 0.16, align: 'left', wander: 0.022 }, o || {});
@@ -104,6 +137,7 @@ function stampRun(str, x, base, size, font, rng, o) {
     mctx.save(); mctx.translate(cx, cy); mctx.rotate(a); mctx.transform(1, 0, sk, 1, 0, 0); mctx.scale(sz, sz);
     mctx.fillStyle = grey(g); mctx.fillText(c, 0, cap);
     if (bold > 0) { mctx.strokeStyle = grey(g); mctx.lineWidth = bold * size / sz; mctx.lineJoin = 'round'; mctx.strokeText(c, 0, cap); }
+    if (o.zero && c === '0') zeroStick(size, cap, g);
     mctx.restore();
   };
   chars.forEach((c, i) => {
@@ -166,14 +200,27 @@ function mailPlan(name, maxSize, availW, rowH, minShare) {
   if (need > rowH * 0.8) size *= rowH * 0.8 / need;
   return { lines: [l1, l2], size };
 }
+/* the COPIED note sits right after the end of the address and is sized from it: the font is a third of the stamped size (never under 14 px),
+   the box is 5.7 fonts wide (six letters spaced out, plus its padding), and the gap to the address is a fifth of the stamped size */
+const chipFont = (size) => Math.max(14, Math.min(60, size * 0.34));
+const chipGap = (size) => size * 0.2;
+const chipRoom = (size) => chipGap(size) + 5.7 * chipFont(size);
+/* mailPlan, with room kept after a one-line address for the note: the address gets a little smaller where the row is tight */
+function mailPlanFor(name, maxSize, availW, rowH, minShare) {
+  let plan = mailPlan(name, maxSize, availW, rowH, minShare);
+  if (plan.lines.length === 1 && measureRun(name, plan.size, '400 ' + plan.size + 'px ' + FONT_BIG, 0) + chipRoom(plan.size) > availW) plan = mailPlan(name, maxSize, availW - chipRoom(plan.size), rowH, minShare);
+  return plan;
+}
+/* returns where the last line ends after the hand's turn (the note goes there) */
 function drawMailRow(plan, yc, pad, rng) {
   const nf = '400 ' + plan.size + 'px ' + FONT_BIG, cap = capH(plan.size, nf), gapL = plan.size * 0.3, n = plan.lines.length;
-  const y = yc - (cap * n + gapL * (n - 1)) / 2;
+  const y = yc - (cap * n + gapL * (n - 1)) / 2, ends = [];
   plan.lines.forEach((ln, k) => {
-    const by = y + cap * (k + 1) + gapL * k + (rng() - 0.5) * 3, lw = measureRun(ln, plan.size, nf, 0);
-    turned(pad + lw / 2, by - cap / 2, (rng() - 0.5) * 3.0, () => stampRun(ln, pad, by, plan.size, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
+    const by = y + cap * (k + 1) + gapL * k + (rng() - 0.5) * 3, lw = measureRun(ln, plan.size, nf, 0), rot = (rng() - 0.5) * 3.0, r = rot * Math.PI / 180;
+    turned(pad + lw / 2, by - cap / 2, rot, () => stampRun(ln, pad, by, plan.size, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065, zero: true }));
+    ends.push({ x: pad + lw / 2 + lw / 2 * Math.cos(r), y: by - cap / 2 + lw / 2 * Math.sin(r) });
   });
-  return { y, cap };
+  return { y, cap, end: ends[ends.length - 1] };
 }
 
 /* ---------- the layout, in css px inside the plate; everything is drawn into the mask ---------- */
@@ -263,10 +310,9 @@ function layout() {
     if (i > 0) turned(w / 2, y0, (rng() - 0.5) * 0.9, () => wobbleLine(pad, y0, w - pad, y0, narrow ? 2.6 : 4, rng, 0.8, 0.85));
 
     if (D && L.mail) {
-      // the address itself as the big stamped text, the big arrow at the far right
-      const plan = mailPlan(L.name, D.ns, axBase - D.arrowS - D.arrowLw - 26 - pad, rowH, 0.62);
-      drawMailRow(plan, yc, pad, rng);
-      mailInfo = { mode: 'desktop', size: plan.size, lines: plan.lines.length, shared: D.ns, x: pad, chipRight: axBase - D.arrowLw * 0.5 - D.arrowS * 0.4 + 39, chipY: yc };
+      // the address itself as the big stamped text, the big arrow at the far right, the COPIED note right after the address
+      const plan = mailPlanFor(L.name, D.ns, axBase - D.arrowS - D.arrowLw - 26 - pad, rowH, 0.62), m = drawMailRow(plan, yc, pad, rng);
+      mailInfo = { mode: 'desktop', size: plan.size, lines: plan.lines.length, shared: D.ns, x: pad, chipLeft: m.end.x + chipGap(plan.size), chipY: m.end.y, chipFont: chipFont(plan.size) };
       arrowSolid(axBase - D.arrowLw * 0.5, yc - D.arrowS / 2, D.arrowS, D.arrowLw, rng, 1.0);
       return;
     }
@@ -292,8 +338,8 @@ function layout() {
     }
 
     if (P && L.mail) {
-      const plan = mailPlan(L.name, P.ns, contentW - P.room, rowH, 0.85), m = drawMailRow(plan, yc, pad, rng);
-      mailInfo = { mode: 'phone', size: plan.size, lines: plan.lines.length, shared: P.ns, x: pad, chipRight: axBase + 6, chipY: yc };
+      const plan = mailPlanFor(L.name, P.ns, contentW - P.room, rowH, 0.85), m = drawMailRow(plan, yc, pad, rng);
+      mailInfo = { mode: 'phone', size: plan.size, lines: plan.lines.length, shared: P.ns, x: pad, chipLeft: m.end.x + chipGap(plan.size), chipY: m.end.y, chipFont: chipFont(plan.size) };
       arrow(axBase - P.arrowS * 0.2, m.y + m.cap / 2 - P.arrowS * 0.5, P.arrowS, Math.max(2.2, P.sub * 0.2), rng);
       return;
     }
@@ -401,7 +447,7 @@ function build() {
   linksEl.textContent = '';
   const mk = (box, href, label, key) => {
     const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', label + ', opens in a new tab');
-    if (/^mailto:/.test(href)) { a.target = '_top'; a.removeAttribute('rel'); a.dataset.mail = '1'; a.setAttribute('aria-label', label + ', copies the address and opens your mail app'); }
+    if (/^mailto:/.test(href)) { a.target = '_top'; a.removeAttribute('rel'); a.dataset.mail = '1'; a.setAttribute('aria-label', label + ', copies the address' + (matchMedia('(hover: none)').matches ? ' and opens your mail app' : '')); }
     if (key) { a.target = '_top'; a.removeAttribute('rel'); a.dataset.go = key; a.setAttribute('aria-label', label); }
     a.style.left = (rect.x + box.x) + 'px'; a.style.top = (rect.y + box.y) + 'px'; a.style.width = box.w + 'px'; a.style.height = box.h + 'px';
     const s = document.createElement('span'); s.className = 'sr'; s.textContent = label; a.appendChild(s);
@@ -478,7 +524,7 @@ window.cvPlate = {
   setTilt(x, y) { tilt.tx = tilt.x = x; tilt.ty = tilt.y = y; kick(); },
   hover(i) { hoverEl = i == null ? null : window.__anchors[i]; hoverTarget = i == null ? 0 : 1; hoverA = hoverTarget; kick(); },
   probe() { plate.render(); const gl = renderer.getContext(); const out = []; for (const [fx, fy] of [[0.5, 0.5], [0.2, 0.3], [0.05, 0.05], [0.9, 0.9]]) { const px = new Uint8Array(4); gl.readPixels(Math.round(fx * gl.drawingBufferWidth), Math.round(fy * gl.drawingBufferHeight), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); out.push(Array.from(px)); } return { out, err: gl.getError(), lost: gl.isContextLost(), dw: gl.drawingBufferWidth, dh: gl.drawingBufferHeight }; },
-  chipPos() { if (!mailInfo) return null; const c = plate.warpPx(mailInfo.chipRight - 38, mailInfo.chipY); return { right: rect.x + mailInfo.chipRight + c.dx, y: rect.y + mailInfo.chipY + c.dy }; },
+  chipPos() { if (!mailInfo) return null; const c = plate.warpPx(mailInfo.chipLeft, mailInfo.chipY); return { left: rect.x + mailInfo.chipLeft + c.dx, y: rect.y + mailInfo.chipY + c.dy, font: mailInfo.chipFont }; },
   state() { return { W, H, rect, rows, nextRows, mail: mailInfo, relief: RELIEF, frames: window.__plateFrames || 0, floatRT: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') }; },
 };
 
@@ -517,8 +563,10 @@ window.cvPlate = {
   }, true);
 })();
 
-/* the e-mail row: a click copies the address, says so on the plate, and then asks the top page to open the mail app
-   (a mail link inside a frame is not handed on by every browser, and with no mail app it does nothing visible, so the copy is the sure part) */
+/* the e-mail row: a click copies the address and says so on the plate, right after the address.
+   On a phone or tablet (a touch tap, or a device with no hover) it then also asks the top page to open the mail app.
+   With a mouse or the keyboard it stops at the copy: a computer browser with no mail app (Dia, for one) answers a mail link
+   with an "open in browser?" prompt and an empty tab, so the link is only followed there when the copy itself fails. */
 (function () {
   var ADDR = 'andrisansons06@gmail.com', chip = document.getElementById('copied'), status = document.getElementById('status'), hideT = 0, sayT = 0;
   window.__aaaMailTries = 0;
@@ -539,10 +587,11 @@ window.cvPlate = {
   }
   function show(msg, a) {
     var r = a.getBoundingClientRect(), pos = window.cvPlate && window.cvPlate.chipPos ? window.cvPlate.chipPos() : null;
-    if (!pos) pos = { right: r.right - 20, y: r.top + r.height / 2 };
+    if (!pos) pos = { left: r.left + r.width * 0.5, y: r.top + r.height / 2, font: 16 };
     chip.textContent = msg;
+    chip.style.fontSize = pos.font + 'px';
     chip.style.top = pos.y + 'px';
-    chip.style.right = Math.max(8, innerWidth - pos.right) + 'px';
+    chip.style.left = Math.max(8, Math.min(pos.left, innerWidth - 8 - chip.offsetWidth)) + 'px';
     chip.classList.add('on');
     clearTimeout(hideT); hideT = setTimeout(function () { chip.classList.remove('on'); }, 2200);
   }
@@ -552,15 +601,18 @@ window.cvPlate = {
     var u = 'mailto:' + ADDR;
     try { (window.top || window).location.href = u; } catch (e) { window.location.href = u; }
   }
+  /* a touch tap, or a click from a device that cannot hover and is not a mouse (a pen, an assistive tool), goes on to the mail app */
+  function wantsMailApp(e) { return e.pointerType === 'touch' || (e.pointerType !== 'mouse' && matchMedia('(hover: none)').matches); }
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target && e.target.closest ? e.target.closest('a[data-mail]') : null;
     if (!a) return;
     e.preventDefault();
+    var mail = wantsMailApp(e);
     copyText(ADDR).then(function (ok) {
       show(ok ? 'COPIED' : 'OPENING MAIL', a);
       say(ok ? 'Email address copied: ' + ADDR : 'Opening your mail app');
-      openMail();
+      if (mail || !ok) openMail();
     });
   }, true);
 })();
