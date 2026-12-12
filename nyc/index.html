@@ -30,12 +30,15 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-mono);pad
 #exit,.go{box-sizing:border-box;display:inline-flex;align-items:center;white-space:nowrap;text-decoration:none;font:500 13px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--hi);background:rgba(0,0,0,.55);border:1px solid var(--edge);border-radius:0;padding:0 16px;min-height:40px;cursor:pointer}
 #exit{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:16px;z-index:2}
 #exit:hover,.go:hover{border-color:var(--accent);color:var(--accent)}
-#exit:focus-visible,.go:focus-visible,.nav button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#exit:focus-visible,.go:focus-visible,.nav button:focus-visible,#pause:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#pause:focus-visible{pointer-events:auto}
+.note:not([hidden]) ~ #pause:focus-visible{left:auto;right:16px;top:16px;bottom:auto}
 #exit[hidden],.note[hidden],.go[hidden]{display:none}
 .note{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:34px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(to top,rgba(0,0,0,.78),rgba(0,0,0,0))}
 .note p{margin:0;flex:1 1 280px;font:400 11px/1.5 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:#d4d4da}
-.nav button{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border-radius:0}
-.nav button:focus-visible{opacity:1;width:auto;height:auto;left:16px;bottom:16px;top:auto;background:#000;color:var(--hi);border:1px solid var(--accent);padding:10px 14px;font:500 12px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;z-index:3}
+.nav button,#pause{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border-radius:0}
+#pause{pointer-events:none}
+.nav button:focus-visible,#pause:focus-visible{opacity:1;width:auto;height:auto;left:16px;bottom:16px;top:auto;background:#000;color:var(--hi);border:1px solid var(--accent);padding:10px 14px;font:500 12px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;z-index:3}
 .nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:400 12px/1.6 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .nogl[hidden]{display:none}
 </style>
@@ -51,16 +54,17 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-mono);pad
   </nav>
   <button type="button" id="exit" hidden>Exit</button>
   <div class="note" id="note" hidden><p id="noteText"></p><a class="go" id="go" href="#" target="_blank" rel="noopener" hidden>Open page</a></div>
+  <button type="button" id="pause">Pause animation</button>
   <p class="nogl" id="nogl" role="status" hidden></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
 <script>
 (() => {
 'use strict';
-const nogl = document.getElementById('nogl'), navEl = document.querySelector('.nav');
+const nogl = document.getElementById('nogl'), navEl = document.querySelector('.nav'), pauseBtn = document.getElementById('pause');
 const MSG_START = 'The 3D scene could not start here. Reload the page, or open it in a browser that supports WebGL.';
 const MSG_LOST = 'The 3D view was interrupted. It comes back by itself, or reload the page.';
-function showMsg(t) { nogl.textContent = t; nogl.hidden = false; navEl.hidden = true; if (t === MSG_START) { try { if (window.parent !== window && window.parent.__nycFail) window.parent.__nycFail(); } catch (e) { /* not framed */ } } } // a scene that cannot start tells the host page, which keeps the old Home
+function showMsg(t) { nogl.textContent = t; nogl.hidden = false; navEl.hidden = true; pauseBtn.hidden = true; if (t === MSG_START) { try { if (window.parent !== window && window.parent.__nycFail) window.parent.__nycFail(); } catch (e) { /* not framed */ } } } // a scene that cannot start tells the host page, which keeps the old Home
 if (typeof THREE === 'undefined') { showMsg(MSG_START); return; } // the script from the CDN did not arrive
 const V3 = THREE.Vector3;
 const qs = new URLSearchParams(location.search);
@@ -68,7 +72,10 @@ const coarse = matchMedia('(pointer:coarse)').matches;
 const Q = parseFloat(qs.get('q') || '') || Math.max(0.45, Math.min(1, innerWidth / 1440)) * (coarse ? 0.85 : 1);
 const DTCAP = parseFloat(qs.get('dtcap') || '') || 0.1;
 const rmq = matchMedia('(prefers-reduced-motion: reduce)'); let reduce = rmq.matches;
-if (rmq.addEventListener) rmq.addEventListener('change', () => { reduce = rmq.matches; BB.forEach(b => { b.next = 0; }); if (reduce) video.pause(); else playVideo(); }); // the video holds on its frame
+let userPause = false; // the visitor's own pause: it works like reduced motion, and stays apart from the host's paused flag below
+const applyMotion = () => { reduce = rmq.matches || userPause; BB.forEach(b => { b.next = 0; }); if (reduce) video.pause(); else playVideo(); }; // the video holds on its frame
+if (rmq.addEventListener) rmq.addEventListener('change', applyMotion);
+pauseBtn.addEventListener('click', () => { userPause = !userPause; pauseBtn.textContent = userPause ? 'Resume animation' : 'Pause animation'; live.textContent = userPause ? 'Animation paused' : 'Animation resumed'; applyMotion(); });
 const stage = document.getElementById('stage'), canvas = document.getElementById('gl'), exitBtn = document.getElementById('exit'),
       note = document.getElementById('note'), noteText = document.getElementById('noteText'), goLink = document.getElementById('go'), live = document.getElementById('live'), h1 = document.getElementById('h1');
 
@@ -77,7 +84,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:false, powerPreference:'high-performance'}); }
 catch (e) { showMsg(MSG_START); return; }
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); showMsg(MSG_LOST); });
-canvas.addEventListener('webglcontextrestored', () => { nogl.hidden = true; navEl.hidden = false; });
+canvas.addEventListener('webglcontextrestored', () => { nogl.hidden = true; navEl.hidden = false; pauseBtn.hidden = false; });
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
 const cam = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
 let PXMAX_NOW = coarse ? 1.25 : 1.5; const PXBASE = PXMAX_NOW;
@@ -896,7 +903,7 @@ const srcOfInv = (sx, sy) => { let x = sx, y = sy; for (let i = 0; i < 14; i++) 
 if (qs.has('test')) window.__nyc = {open:id => openBB(BB.find(b => b.id === id)), close:() => closeBB(), mouse:(x, y) => { ptr.x = x; ptr.y = y; ptr.on = true; }, leave:() => { ptr.on = false; }, tilt:(g, b) => { onTilt({gamma:g, beta:b}); return [+gyro.x.toFixed(3), +gyro.y.toFixed(3)]; },
   eyeInfo:() => EYES.map((e, i) => { const p = e.mesh.position.clone().project(cam), s = e.s * e.mesh.scale.x; const w = srcOfInv(p.x, p.y), rr = new V3(1, 0, 0).applyQuaternion(e.mesh.quaternion).multiplyScalar(0.658 * s).add(e.mesh.position).project(cam), w2 = srcOfInv(rr.x, rr.y), hw = Math.hypot((w2[0] - w[0]) * W / 2, (w2[1] - w[1]) * H / 2); return {i, hw:+hw.toFixed(1), x:+((w[0] + 1) / 2 * W).toFixed(1), y:+((1 - w[1]) / 2 * H).toFixed(1), s:+s.toFixed(2), bleed:+e.bleed.toFixed(3), hold:+e.bleedHold.toFixed(2), k:e.k}; }),
   bbInfo:() => BB.map(b => { const p = b.c.clone().project(cam), w = srcOfInv(p.x, p.y); return {id:b.id, x:+((w[0] + 1) / 2 * W).toFixed(1), y:+((1 - w[1]) / 2 * H).toFixed(1), behind:p.z > 1}; }),
-  state:() => ({mode, k:+kNow.toFixed(2), points:NPT, shift:+homeShift().toFixed(3), lastOpen, vpaused:video.paused, Q, px:+PX.toFixed(3), pxmax:+PXMAX_NOW.toFixed(3), parked, paused, gov:[GOV.skip, GOV.n, GOV.slow], bw:canvas.width, bh:canvas.height, eyes:EYES.map(e => [+e.gaze.x.toFixed(2), +e.gaze.y.toFixed(2)])})};
+  state:() => ({mode, k:+kNow.toFixed(2), points:NPT, shift:+homeShift().toFixed(3), lastOpen, vpaused:video.paused, upause:userPause, Q, px:+PX.toFixed(3), pxmax:+PXMAX_NOW.toFixed(3), parked, paused, gov:[GOV.skip, GOV.n, GOV.slow], bw:canvas.width, bh:canvas.height, eyes:EYES.map(e => [+e.gaze.x.toFixed(2), +e.gaze.y.toFixed(2)])})};
 })();
 </script>
 </body></html>
