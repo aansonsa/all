@@ -2,8 +2,8 @@
 // Technique: a height map is baked once per size. The sheet is bent (low waves, a diagonal fold, a lifted corner, two dents) and the
 // letters are punched into it, so the letters bend with the metal. The bake keeps: R = relief (0.5 is the flat sheet), G = plate coverage,
 // B = signed distance to the cut edge, A = hairline scratches. Every frame one pass shades it as satin brushed aluminium:
-// a crumpled foil of planar facets (computed here, per pixel) on top of the stored bends, a contrasty studio reflection that the facets pick up
-// as chrome and black, a short shadow march for the stamp shoulders, and a short flashlight with the same falloff as before. Outside the plate nothing is drawn: the exact page black.
+// a crumpled foil of planar facets (computed here, per pixel) on top of the stored bends, a soft, dim studio reflection that makes the facets
+// a little lighter or darker (never chrome and black), a short shadow march for the stamp shoulders, and a short flashlight with the same falloff as before. Outside the plate nothing is drawn: the exact page black.
 //   const plate = createPlate(THREE, renderer, { relief: 'raised' | 'sunk' });
 //   plate.setSize(cssW, cssH);                // css px of the canvas, call on resize
 //   plate.setRect(x, y, w, h);                // css px of the plate inside the canvas
@@ -189,7 +189,7 @@ export function createPlate(THREE, renderer, opts) {
   const U = {
     tHeight: { value: null }, tCrum: { value: null }, uCanvas: { value: new THREE.Vector2(1, 1) }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uHRes: { value: new THREE.Vector2(512, 512) },
     uLight: { value: new THREE.Vector3(0.5, 0.5, 0.3) }, uTilt: { value: new THREE.Vector2(0, 0) }, uPower: { value: 1 }, uAmbient: { value: 0.07 },
-    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 }, uTiltK: { value: 1 }, uEdgeK: { value: 1 }, uInk: { value: 0 }, uEnc: { value: 0 },
+    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uSteps: { value: 10 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 }, uTiltK: { value: 1 }, uEdgeK: { value: 1 }, uInk: { value: 0 }, uEnc: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, depthTest: false, depthWrite: false,
@@ -197,7 +197,7 @@ export function createPlate(THREE, renderer, opts) {
     fragmentShader: `
       precision highp float; varying vec2 vUv; uniform sampler2D tHeight, tCrum;
       uniform vec2 uCanvas, uHRes, uTilt; uniform vec4 uRect, uHover; uniform vec3 uLight;
-      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain, uTiltK, uEdgeK, uInk, uEnc;
+      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uSteps, uFaceCr, uFaceGrain, uTiltK, uEdgeK, uInk, uEnc;
       ${GLSL_ENC}
       ${GLSL_NOISE}
       ${GLSL_SHAPE}
@@ -239,7 +239,7 @@ export function createPlate(THREE, renderer, opts) {
           vec2 slope = vec2((hr - hl) * K / (2.0 * e.x * uAspect), (hup - hd) * K / (2.0 * e.y)) + vec2(mx - m0, my - m0) / 0.006;
           // the crumple: three scales of facets, a little calmer where a letter is punched so the words stay readable
           float punched = clamp(abs(hs.r - 0.5) * 7.0, 0.0, 1.0);
-          float cf = uCr * mix(1.0, uFaceCr, punched);
+          float cf = mix(1.0, uFaceCr, punched);
           vec4 cr = texture2D(tCrum, q);
           if (uEnc > 0.5) cr.xy = (cr.xy - 0.5) / ENC_SL;
           slope += cr.xy * cf;
@@ -382,7 +382,6 @@ export function createPlate(THREE, renderer, opts) {
     U.tHeight.value = heightRT.texture; U.tCrum.value = crumRT.texture; U.uHRes.value.set(w, h);
   }
   function update(t, s) {
-    U.uTime.value = t;
     U.uLight.value.set(s.light.x, s.light.y, s.lightZ || 0.24);
     U.uTilt.value.set(s.tilt ? s.tilt.x : 0, s.tilt ? s.tilt.y : 0);
     U.uPower.value = s.power == null ? 1 : s.power;

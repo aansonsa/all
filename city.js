@@ -1,4 +1,4 @@
-// city.js : Riga around a still camera, PS1 style. Every building is one of his own photographs, standing as a flat board (no generated houses).
+// city.js : the street behind the character, PS1 style, one per country (Riga, Denmark, Italy), around a handheld camera that drifts a little. Every building is one of his own photographs, standing as a flat board (no generated houses).
 // Boards stand at the sides of the character, at several depths, and behind him; some photographs hang upside down in the air.
 // Haze planes between the layers, a court under the character, a low mist. The brush is depth aware: it hits the nearest surface along the pointer ray
 // (the character first, then the boards, then the ground) and dissolves a blob around that point only.
@@ -618,6 +618,7 @@ export function createCity(THREE, base = 'riga/') {
     scene.background = SKY[k]; scene.fog.color.setHex(M.fog); mistFog(M.fog); HF.uHFog.value.setHex(M.fog); HF.uSunC.value.setRGB(M.sun[0], M.sun[1], M.sun[2]);
     sun.color.setHex(M.sunL); sun.intensity = M.sunI; glow.material.color.setHex(M.glow); hazes.forEach((h) => h.m.material.color.setHex(M.fog));
   }
+  // called with the drawing buffer size in device pixels (named rw, rh here) and the glass size in css px (W, H); only the buffer height is used, for the size of the dust points
   const setRes = (rw, rh, W, H) => { const f = rh / (2 * Math.tan(30 * Math.PI / 360)); dust.userData.U.uScale.value = dust.userData.size * f; heroDust.userData.U.uScale.value = heroDust.userData.size * f * 1.6; };
   return { scene, camera, group, world, key: () => act.key, worlds: W, loadCountry, layout, update, parallax: par, setMood, brush, setRes, setDream: (v) => { BR.uDream.value = v ? DREAM : 0; dust.visible = !!v; heroDust.visible = !!v; }, bindPass, patchHero, heroDust, court: courtM, ground, ring, hits, hero: HERO };
 }

@@ -48,8 +48,7 @@ export function createProps(THREE, root) {
     t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
     return t;
   }
-  const mats = [];
-  const M = (o) => { const m = new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)); mats.push(m); return m; };
+  const M = (o) => new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o));
 
   function makeBall() {
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.125, 2), M({ map: ballTexture() }));
@@ -123,6 +122,5 @@ export function createProps(THREE, root) {
     h.attach(p);
     p.visible = true; current = kind;
   }
-  function dispose() { set('none'); for (const k in built) if (built[k].parent) built[k].parent.remove(built[k]); for (const m of mats) { if (m.map) m.map.dispose(); m.dispose(); } }
-  return { set, dispose, get current() { return current; }, bones: bone };
+  return { set, get current() { return current; }, bones: bone };
 }

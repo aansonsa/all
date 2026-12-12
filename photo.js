@@ -42,5 +42,5 @@ export function createPhotoPose(THREE, root) {
     clear();
     for (const [n, a, d] of (tune || POSES[who])) if (bone[n]) rotateInChar(bone[n], a, d);
   }
-  return { apply, clear, POSES };
+  return { apply, clear };
 }

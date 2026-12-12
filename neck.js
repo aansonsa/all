@@ -67,7 +67,6 @@ export function createNeck(THREE, model, opts = {}) {
   for (const mesh of meshes) {
     const old = mesh.skeleton;
     let ns = done.get(old);
-    let info = null;
     if (!ns) {
       const arr = old.bones.slice();
       const inv = old.boneInverses.map((m) => m.clone());
@@ -136,7 +135,7 @@ export function createNeck(THREE, model, opts = {}) {
   // 3) the look
   const AY = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), qd = new THREE.Quaternion(), qe = new THREE.Quaternion();
-  const vo = new THREE.Vector3(), vp = new THREE.Vector3();
+  const vo = new THREE.Vector3();
   // pivot of the head, expressed in the frame of neckMid (the parent of Head), rest orientation
   model.updateMatrixWorld(true);
   const sc = new THREE.Vector3(); model.getWorldScale(sc);
@@ -170,6 +169,5 @@ export function createNeck(THREE, model, opts = {}) {
     setBone(mid, restQ.mid, null, [Y[1], P[1], R[1]], yaw, pitch, roll, null);
     setBone(head, restQ.head, restP.head, [Y[2], P[2], R[2]], yaw, pitch, roll, pivotParent);
   }
-  function reset() { neck.quaternion.copy(restQ.neck); mid.quaternion.copy(restQ.mid); head.quaternion.copy(restQ.head); head.position.copy(restP.head); }
-  return { look, reset, bones: { neck, mid, head }, info: stats, options: o };
+  return { look, bones: { neck, mid, head }, info: stats, options: o };
 }

@@ -46,17 +46,7 @@
   [data-stage="IT"] { --acc: #62d6f2; --acc-line: #1f5663; --org: #b3d6e2; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-  /* ---------- top bar: the same buttons as the portfolio start page, at the top ---------- */
   .tv { position: fixed; inset: 0; }
-  .top { position: absolute; left: 0; right: 0; top: 0; z-index: 5; box-sizing: border-box; height: calc(var(--top-h) + env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) var(--gutter-r) 0 var(--gutter-l); display: flex; align-items: center; gap: 4px; }
-  .nav { position: relative; font: 500 13px/1 var(--mono); letter-spacing: 0.02em; color: var(--muted); background: none; border: 0; border-radius: 0; margin: 0 0 0 -12px; padding: 12px; min-height: 40px; cursor: pointer;
-    transition: color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out); }
-  .nav + .nav { margin-left: 0; }
-  .nav[aria-pressed="true"] { color: var(--fg); }
-  .nav[aria-pressed="true"]::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 7px; height: 1px; background: currentColor; }
-  .nav:active { transform: scale(0.97); }
-  @media (hover: hover) and (pointer: fine) { .nav:hover { color: var(--fg); } }
 
   /* ---------- the set ---------- */
   .set { position: absolute; left: var(--gutter-l); right: var(--gutter-r); top: calc(var(--top-h) + env(safe-area-inset-top, 0px)); bottom: max(env(safe-area-inset-bottom, 0px), 8px); }
@@ -73,7 +63,7 @@
     overflow: hidden; background: #000; container-type: size; touch-action: pan-y; isolation: isolate; }
   .glass::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(155deg, rgba(255, 255, 255, 0.05), transparent 26%); }
 
-  /* the power switch: a latching cap cut from the same photograph. Pressed in means on. Hit area is never below 44px. */
+  /* the power switch: a latching cap cut from the same photograph. Pressed in means on. The button is 24px to 44px wide, following the bezel, and an invisible layer (below) keeps its hit area at 32px or more. */
   /* the frame is thin now, so the hit area is no larger than the bezel is thick: 24px at least, never into the corner of the screen */
   .power { --pb: clamp(24px, calc(180 * var(--f)), 44px); position: absolute; z-index: 4; box-sizing: border-box; width: var(--pb); height: var(--pb);
     right: calc(188.5 * var(--f) - var(--pb) / 2); bottom: calc(161.3 * var(--f) - var(--pb) / 2); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -169,12 +159,6 @@
   .entry li { margin: 0.2em 0; }
   .entry p.txt { margin: 0.4em 0 0; padding-left: 2ch; }
   .grp { margin: 0.6em 0 0; padding: 0.7em 0 0.1em; border-top: 1px solid var(--line); color: var(--acc); font-weight: 500; font-size: 1em; letter-spacing: 0.14em; text-transform: uppercase; }
-  .rows { margin: 0; display: grid; gap: 0.8em; }
-  .rows dt { color: var(--acc); }
-  .rows dd { margin: 0.15em 0 0; overflow-wrap: anywhere; }
-  .rows a { color: var(--fg); text-underline-offset: 3px; }
-  .rows .mail { display: flex; gap: 0.7em; align-items: center; flex-wrap: wrap; }
-  .rows .mail span { user-select: all; overflow-wrap: anywhere; }
 
   /* test tray, bottom left of the stage. It is painted into the tube like the card and the CV (the real controls stay on top, invisible). */
   .dev { grid-area: stage; align-self: end; justify-self: start; position: relative; z-index: 3; pointer-events: auto; }
@@ -240,7 +224,7 @@
   @media (prefers-reduced-motion: reduce) {
     .glass[data-power="on"] .screen { animation: none; }
     .glass[data-power="off"] .screen { animation: none; visibility: hidden; }
-    .sheet-body, .nav, .power .cap, .next .in { transition: none; }
+    .sheet-body, .power .cap, .next .in { transition: none; }
   }
 </style>
 <style id="live">:root{--top-h:2px}.glass[data-mode="narrow"] .cue{margin-bottom:0.3em}</style>
@@ -439,15 +423,15 @@
 
 <div id="track" aria-hidden="true"></div>
 
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"},"integrity":{"./vendor/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","./vendor/loaders/GLTFLoader.js":"sha384-oxY9vSeh7Mrt5WmhN8xfWoDRnmoW9krEiRBY7vJKaK90jMUidM0fhbUwcblpBgTu","./vendor/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf","./breathe.js":"sha384-WloHs11BkZ2kig5tmEHWAWzVMe0Zz8CQjkpflvst/JJMA/7UaBV/4nN13guqFq82","./props.js":"sha384-FTOtjAx4NsIV6hKzQZpuH18e4hIwhoJhdiqK2Mjw/M1pCV1TFoyMNDZ+5u/s4ES2","./photo.js":"sha384-3+L340vt2z2L3Ru4i2ksd/aPSx3zEtr1DDlUiiKDmKlYosARdfOUgI4+gj6Xqkha","./neck.js":"sha384-0EIZZLBoLJIL9QziW7VKpVk2WpHJrky0HnD1HJXJErn/wZVrD0InJEH1rl47a1iJ","./city.js":"sha384-bIiDt4I3XyJZESo1PGXXtBAMHcB+6QX0198iFNtn49CjlCQeTOa3eBJAuK0rmO2W","./uipaint.js":"sha384-/oemWnsaS7LcXw/tEfz2l3NyD76e9PguAfWsNr5aStwUe6D9EFkGhuEj/tG5BQp0"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"},"integrity":{"./vendor/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","./vendor/loaders/GLTFLoader.js":"sha384-oxY9vSeh7Mrt5WmhN8xfWoDRnmoW9krEiRBY7vJKaK90jMUidM0fhbUwcblpBgTu","./vendor/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf","./breathe.js":"sha384-WloHs11BkZ2kig5tmEHWAWzVMe0Zz8CQjkpflvst/JJMA/7UaBV/4nN13guqFq82","./props.js":"sha384-YP/n34WAYo+wXY/G9ZWMrlNSe15ndoXeRda9dMr5q/h2W/mBpU0o10aF5PUjMNw5","./photo.js":"sha384-E9l/+bpYc8wht+dWgwxjPkqhpYEf++lqvZMJzz91ewWpBeCyPWPbjUootMT7qxIp","./neck.js":"sha384-yIPcQKfvlz61zKQlQVc9UzmOxBKm3msIxZM60Jp4FU7JMEta1HgJcSBDN4m00f46","./city.js":"sha384-M6x6cYlR7fNHQERRw2yrgbKFOM9j584scg9pQM+s+qWPsPbXHuMRGp0TORub0rQ8","./uipaint.js":"sha384-/oemWnsaS7LcXw/tEfz2l3NyD76e9PguAfWsNr5aStwUe6D9EFkGhuEj/tG5BQp0"}}</script>
 <link rel="modulepreload" href="./vendor/three.module.min.js" integrity="sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv">
 <link rel="modulepreload" href="./vendor/loaders/GLTFLoader.js" integrity="sha384-oxY9vSeh7Mrt5WmhN8xfWoDRnmoW9krEiRBY7vJKaK90jMUidM0fhbUwcblpBgTu">
 <link rel="modulepreload" href="./vendor/utils/BufferGeometryUtils.js" integrity="sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf">
 <link rel="modulepreload" href="./breathe.js" integrity="sha384-WloHs11BkZ2kig5tmEHWAWzVMe0Zz8CQjkpflvst/JJMA/7UaBV/4nN13guqFq82">
-<link rel="modulepreload" href="./props.js" integrity="sha384-FTOtjAx4NsIV6hKzQZpuH18e4hIwhoJhdiqK2Mjw/M1pCV1TFoyMNDZ+5u/s4ES2">
-<link rel="modulepreload" href="./photo.js" integrity="sha384-3+L340vt2z2L3Ru4i2ksd/aPSx3zEtr1DDlUiiKDmKlYosARdfOUgI4+gj6Xqkha">
-<link rel="modulepreload" href="./neck.js" integrity="sha384-0EIZZLBoLJIL9QziW7VKpVk2WpHJrky0HnD1HJXJErn/wZVrD0InJEH1rl47a1iJ">
-<link rel="modulepreload" href="./city.js" integrity="sha384-bIiDt4I3XyJZESo1PGXXtBAMHcB+6QX0198iFNtn49CjlCQeTOa3eBJAuK0rmO2W">
+<link rel="modulepreload" href="./props.js" integrity="sha384-YP/n34WAYo+wXY/G9ZWMrlNSe15ndoXeRda9dMr5q/h2W/mBpU0o10aF5PUjMNw5">
+<link rel="modulepreload" href="./photo.js" integrity="sha384-E9l/+bpYc8wht+dWgwxjPkqhpYEf++lqvZMJzz91ewWpBeCyPWPbjUootMT7qxIp">
+<link rel="modulepreload" href="./neck.js" integrity="sha384-yIPcQKfvlz61zKQlQVc9UzmOxBKm3msIxZM60Jp4FU7JMEta1HgJcSBDN4m00f46">
+<link rel="modulepreload" href="./city.js" integrity="sha384-M6x6cYlR7fNHQERRw2yrgbKFOM9j584scg9pQM+s+qWPsPbXHuMRGp0TORub0rQ8">
 <link rel="modulepreload" href="./uipaint.js" integrity="sha384-/oemWnsaS7LcXw/tEfz2l3NyD76e9PguAfWsNr5aStwUe6D9EFkGhuEj/tG5BQp0">
 <link rel="preload" href="models/lv1.glb" as="fetch" crossorigin>
 <script>
@@ -967,7 +951,6 @@ function setChannel(ch) {
   channel = ch; keyEls.forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.ch === ch)));
   swapSheet();
 }
-keyEls.forEach((k) => k.addEventListener('click', () => setChannel(k.dataset.ch)));
 /* the toolkit footer: one panel at a time, closed by the same button, by Escape or by a press anywhere else */
 const kitPairs = [[document.getElementById('kitSkillsBtn'), document.getElementById('kitSkills')], [document.getElementById('kitLangBtn'), document.getElementById('kitLang')]];
 function setKit(open) { kitPairs.forEach(([b, pop]) => { const on = b === open; b.setAttribute('aria-expanded', String(on)); pop.hidden = !on; }); }
@@ -991,13 +974,6 @@ shMore.addEventListener('click', () => {
   glass.dataset.more = String(on); if (on) openCtl(false);
   const host = channel === 'cv' ? countryEls[cvCc] : chanEls[channel];
   host.querySelectorAll('details').forEach((d) => { d.open = on; });
-});
-const copyBtn = document.getElementById('copyMail'), copyNote = document.getElementById('copyNote');
-if (copyBtn) copyBtn.addEventListener('click', async () => {
-  const txt = document.getElementById('mailTxt').textContent;
-  try { await navigator.clipboard.writeText(txt); copyNote.textContent = 'Copied'; }
-  catch (e) { const r = document.createRange(); r.selectNodeContents(document.getElementById('mailTxt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copyNote.textContent = 'Selected, press copy'; }
-  setTimeout(() => { copyNote.textContent = ''; }, 1600);
 });
 
 /* ---------- the card and the CV inside the tube ----------
