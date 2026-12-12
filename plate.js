@@ -183,7 +183,7 @@ export function createPlate(THREE, renderer, opts) {
   const U = {
     tHeight: { value: null }, tCrum: { value: null }, uCanvas: { value: new THREE.Vector2(1, 1) }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uHRes: { value: new THREE.Vector2(512, 512) },
     uLight: { value: new THREE.Vector3(0.5, 0.5, 0.3) }, uTilt: { value: new THREE.Vector2(0, 0) }, uPower: { value: 1 }, uAmbient: { value: 0.07 },
-    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 }, uTiltK: { value: 1 },
+    uHover: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoverA: { value: 0 }, uAspect: { value: 1 }, uWarp: { value: 1 }, uTime: { value: 0 }, uSteps: { value: 10 }, uCr: { value: 1 }, uFaceCr: { value: 0.22 }, uFaceGrain: { value: 0.85 }, uTiltK: { value: 1 }, uEdgeK: { value: 1 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, depthTest: false, depthWrite: false,
@@ -191,7 +191,7 @@ export function createPlate(THREE, renderer, opts) {
     fragmentShader: `
       precision highp float; varying vec2 vUv; uniform sampler2D tHeight, tCrum;
       uniform vec2 uCanvas, uHRes, uTilt; uniform vec4 uRect, uHover; uniform vec3 uLight;
-      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain, uTiltK;
+      uniform float uPower, uAmbient, uHoverA, uAspect, uWarp, uTime, uSteps, uCr, uFaceCr, uFaceGrain, uTiltK, uEdgeK;
       ${GLSL_NOISE}
       ${GLSL_SHAPE}
       const vec3 BG = vec3(0.001518, 0.001518, 0.001821);                      // exactly #050506 after the sRGB conversion: the page black
@@ -287,7 +287,7 @@ export function createPlate(THREE, renderer, opts) {
           float cm = smoothstep(0.10, 0.22, uAmbient);                           // high contrast mode (ambient 0.22): the floor comes up so the letters can be read without the flashlight
           float flr = uAmbient * (1.0 + 1.2 * hov);
           float envFl = mix(env, 0.55, 0.65 * cm);                                // in high contrast mode the floor is flat, so no cloudy patches of the sky show
-          vec3 metal = F * flr * ((0.16 + 0.55 * cm) * envFl * ao * brush + (0.55 + 0.60 * cm) * contour * (0.4 + 0.6 * envFl));
+          vec3 metal = F * flr * ((0.16 + 0.55 * cm) * envFl * ao * brush + (0.55 + 0.60 * cm) * uEdgeK * contour * (0.4 + 0.6 * envFl));
           metal += F * cr.w * (uAmbient * 0.6 * (0.3 + env) + litS * 0.38);                  // the ridges of the creases catch the light, a metal does
           // under the beam: a soft body of light and two wide lobes, the relief shows as a gentle shading
           metal += F * litS * (0.10 * (0.45 + 0.55 * env) * ao + 0.10 * pow(nl, 4.0)) * brush;
@@ -343,6 +343,7 @@ export function createPlate(THREE, renderer, opts) {
     if (k.faceCr != null) U.uFaceCr.value = k.faceCr;
     if (k.faceGrain != null) U.uFaceGrain.value = k.faceGrain;
     if (k.tiltK != null) U.uTiltK.value = k.tiltK;
+    if (k.edge != null) U.uEdgeK.value = k.edge;
     if (k.soft != null) bakeMat.uniforms.uSoft.value = k.soft;
     if (k.trench != null) bakeMat.uniforms.uTrench.value = k.trench;
   }

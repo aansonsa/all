@@ -26,10 +26,12 @@
 <nav id="links" aria-label="Contacts and links"></nav>
 <noscript>
   <p>
+    <a href="mailto:andrisansons06@gmail.com" style="color:#ddd">andrisansons06@gmail.com</a> /
     <a href="https://www.linkedin.com/in/andris-ansons-12a111322" style="color:#ddd">LinkedIn</a> /
     <a href="https://www.instagram.com/aaa.aaa.aaa.aaa.aaa.aaaaaa" style="color:#ddd">Instagram, creative</a> /
     <a href="https://www.instagram.com/a.ansons.a" style="color:#ddd">Instagram, personal</a> /
-    <a href="https://www.youtube.com/@Aansonsa" style="color:#ddd">YouTube</a>
+    <a href="https://www.youtube.com/@Aansonsa" style="color:#ddd">YouTube</a> /
+    <a href="https://t.me/aaatgkaaa" style="color:#ddd">Telegram channel</a>
   </p>
 </noscript>
 <script type="module">
@@ -37,12 +39,14 @@ import * as THREE from 'three';
 import { createPlate } from './plate.js';
 
 /* ---------- the content: one row per link ---------- */
-/* LinkedIn has no handle text on purpose; the two Instagram accounts carry a stamped tag */
+/* the e-mail comes first; LinkedIn has no handle text on purpose; the two Instagram accounts and the Telegram channel carry a stamped tag */
 const LINKS = [
+  { name: 'EMAIL',     tag: '',         text: 'andrisansons06@gmail.com',      url: 'mailto:andrisansons06@gmail.com', label: 'Email, andrisansons06@gmail.com', mail: true },
   { name: 'LINKEDIN',  tag: '',         text: '',                              url: 'https://www.linkedin.com/in/andris-ansons-12a111322', label: 'LinkedIn' },
   { name: 'INSTAGRAM', tag: 'CREATIVE', text: '@aaa.aaa.aaa.aaa.aaa.aaaaaa',   url: 'https://www.instagram.com/aaa.aaa.aaa.aaa.aaa.aaaaaa', label: 'Instagram, creative account, @aaa.aaa.aaa.aaa.aaa.aaaaaa' },
   { name: 'INSTAGRAM', tag: 'PERSONAL', text: '@a.ansons.a',                   url: 'https://www.instagram.com/a.ansons.a', label: 'Instagram, personal account, @a.ansons.a' },
   { name: 'YOUTUBE',   tag: '',         text: '@Aansonsa',                     url: 'https://www.youtube.com/@Aansonsa', label: 'YouTube, @Aansonsa' },
+  { name: 'TELEGRAM',  tag: 'CHANNEL',  text: '@aaatgkaaa',                    url: 'https://t.me/aaatgkaaa', label: 'Telegram channel, @aaatgkaaa' },
 ];
 const NEXT = [
   { name: 'PORTFOLIO', url: 'https://aansonsa.xyz/portfolio/', key: 'portfolio', label: 'Portfolio' },
@@ -155,8 +159,9 @@ function layout() {
   if (!narrow) {
     // desktop: the four link rows are up to 1.45 times thinner than the plain split, and the freed height goes to the bottom bar
     const rowH0 = (h - top - 128) / LINKS.length;
-    bottom = Math.max(128, Math.min(128 + LINKS.length * (rowH0 - rowH0 / 1.45), h * 0.34));
-    if ((h - top - bottom) / LINKS.length < 84) bottom = Math.max(110, h - top - LINKS.length * 84);
+    bottom = Math.max(128, Math.min(128 + LINKS.length * (rowH0 - rowH0 / 1.45), h * (LINKS.length > 4 ? 0.26 : 0.34)));   // six rows keep more of the height, the bar is capped smaller
+    const rowMin = LINKS.length > 4 ? 76 : 84;
+    if ((h - top - bottom) / LINKS.length < rowMin) bottom = Math.max(110, h - top - LINKS.length * rowMin);
   }
   let rowH = (h - top - bottom) / LINKS.length;
   const contentW = w - 2 * pad;
@@ -183,8 +188,10 @@ function layout() {
   let D = null;
   if (!narrow) {
     const nfD = '400 100px ' + FONT_BIG, hfD = '700 100px ' + FONT_MONO;
+    const compact = rowH < 70;                           // a low window (a phone on its side): the rows are low, so the type is smaller
+    const subMin = compact ? 13 : 19;
     const fit = (sub) => {
-      let ns = Math.min(rowH * 0.64, 112);
+      let ns = 112;                                      // the widest the type may go; the width of the rows below limits it
       LINKS.forEach((L) => {
         const tagStr = L.tag ? '[' + L.tag + ']' : '';
         const nameEm = measureRun(L.name, 100, nfD, 0) / 100 + (tagStr ? 0.5 + measureRun(tagStr, 100, nfD, 0) / 100 : 0);
@@ -193,14 +200,28 @@ function layout() {
       });
       return ns;
     };
-    let subD = Math.max(19, Math.min(30, rowH * 0.235)), ns = fit(subD);
-    if (ns < 52 && subD > 19) { subD = 19; ns = fit(subD); }
-    if (ns >= 40) D = { ns, sub: subD, arrowS: ns * 0.46, arrowLw: Math.max(9, ns * 0.15) };
+    let subD = Math.max(subMin, Math.min(30, rowH * 0.235)), wn = fit(subD);
+    if (Math.min(wn, rowH * 0.64) < 52 && subD > subMin) { subD = subMin; wn = fit(subD); }
+    const ns = Math.min(wn, rowH * 0.64, 112);
+    if (wn >= 40 && ns >= 20) D = { ns, sub: subD, arrowS: ns * 0.46, arrowLw: Math.max(compact ? 5 : 9, ns * 0.15) };
     else {
-      // too narrow for one line per link: the stacked rows need height, so they keep at least 195 px each
-      bottom = Math.max(128, Math.min(bottom, h - top - LINKS.length * 195));
+      // too narrow for one line per link (a tablet standing up): the phone's rows, with a bar of about a fifth of the height
+      bottom = Math.max(144, Math.min(bottom, h * 0.2, 210));
       rowH = (h - top - bottom) / LINKS.length;
     }
+  }
+
+  // phone: one name size for every row, the tag in square brackets after the name on the same line (as on the desktop), the handle under them
+  let P = null;
+  if (narrow || !D) {
+    const nfP = '400 100px ' + FONT_BIG, arrowRoom = 42;
+    let ns = Math.min(rowH * 0.40, w * 0.165, 54);
+    LINKS.forEach((L) => {
+      const em = measureRun(L.name, 100, nfP, 0) / 100 + (L.tag ? 0.42 + measureRun('[' + L.tag + ']', 100, nfP, 0) / 100 : 0);
+      ns = Math.min(ns, (contentW - arrowRoom) / em);
+    });
+    const longestH = LINKS.reduce((m, l) => Math.max(m, l.text ? l.text.length : 0), 1);
+    P = { ns, sub: Math.max(12, Math.min(Math.max(18.5, ns * 0.42), contentW * 0.96 / (longestH * 0.6))), gap: Math.max(8, ns * 0.3), arrowS: Math.max(10, Math.min(18, ns * 0.36)) };
   }
 
   const outRows = [];
@@ -231,61 +252,22 @@ function layout() {
       return;
     }
 
-    // sizes
-    const longest = LINKS.reduce((m, l) => Math.max(m, l.text ? l.text.length : 0), 1);
-    const subBase = narrow ? Math.max(13, Math.min(18.5, contentW * 0.96 / (longest * 0.6))) : Math.max(20, Math.min(30, rowH * 0.185));
-    const nameSizeSide = Math.min(rowH * 0.60, 114);
-    const arrowS = narrow ? 11 : Math.max(13, subBase * 0.95);
-    // side by side when the name, the handle and the arrow fit in one line, otherwise stacked
-    mctx.font = '400 ' + nameSizeSide + 'px ' + FONT_BIG;
-    const nameWSide = measureRun(L.name, nameSizeSide, '400 ' + nameSizeSide + 'px ' + FONT_BIG, 0);
-    const handleW = L.text ? measureRun(L.text, subBase, '700 ' + subBase + 'px ' + FONT_MONO, 0) : 0;
-    // the tag is set in square brackets, in the name's own face (the same mark as the desktop rows), no box
-    const tagSize = narrow ? 26 : Math.max(26, subBase * 1.1);
-    const tnf = '400 ' + tagSize + 'px ' + FONT_BIG, tagStr = L.tag ? '[' + L.tag + ']' : '';
-    const tagCap = L.tag ? capH(tagSize, tnf) : 0, tagH = L.tag ? tagCap + 4 : 0;
-    const tagW = tagStr ? measureRun(tagStr, tagSize, tnf, 0) : 0;
-    const rightW = Math.max(handleW, tagW);
-    const side = !narrow && (nameWSide + 48 + rightW + arrowS * 2.6 + 14 + arrowShift <= contentW);
-    const ax = axBase;
-
-    if (side) {
-      const nameSize = nameSizeSide, nf = '400 ' + nameSize + 'px ' + FONT_BIG, cap = capH(nameSize, nf);
-      const gr = (rng() - 0.5) * 3.4;
-      turned(pad + nameWSide / 2, yc, gr, () => stampRun(L.name, pad, yc + cap / 2 + (rng() - 0.5) * 3, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
-      if (L.text || L.tag) {
-        const hf = '700 ' + subBase + 'px ' + FONT_MONO, hcap = capH(subBase, hf);
-        const rx = ax - arrowS * 1.5 - subBase * 0.9;                         // right edge of the right hand text
-        const gap = subBase * 0.7;
-        const blockH = (L.tag ? tagH + gap : 0) + hcap;
-        let ty = yc - blockH / 2;
-        turned(rx - rightW / 2, yc, (rng() - 0.5) * 3.4, () => {
-          if (L.tag) {
-            stampRun(tagStr, rx, ty + tagCap, tagSize, tnf, rng, { align: 'right', rot: 3.6, dy: 0.05, skew: 0.065 });
-            ty += tagH + gap;
-          }
-          if (L.text) stampRun(L.text, rx, ty + hcap, subBase, hf, rng, { align: 'right', rot: 4.6, dy: 0.07, wander: 0.03 });
-        });
-      }
-      arrow(ax - arrowS * 0.2, yc - arrowS * 0.5, arrowS, Math.max(2.4, subBase * 0.2), rng);
-    } else {
-      // stacked: tag, then the name, then the handle, as one block centred in the row
-      const nameSize = narrow ? Math.min(rowH * 0.42, w * 0.165) : Math.min(rowH * 0.46, w * 0.12, 96);
-      const nf = '400 ' + nameSize + 'px ' + FONT_BIG, cap = capH(nameSize, nf);
-      const hf = '700 ' + subBase + 'px ' + FONT_MONO, hcap = capH(subBase, hf);
-      const gap = narrow ? 9 : 12;
-      const blockH = (L.tag ? tagH + gap : 0) + cap + (L.text ? gap + hcap : 0);
-      let y = yc - blockH / 2;
-      if (L.tag) {
-        turned(pad, y + tagCap / 2, (rng() - 0.5) * 3.0, () => stampRun(tagStr, pad, y + tagCap, tagSize, tnf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
-        y += tagH + gap;
-      }
-      turned(pad, y + cap / 2, (rng() - 0.5) * 3.0, () => stampRun(L.name, pad, y + cap, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 }));
-      y += cap + gap;
-      if (L.text) turned(pad, y, (rng() - 0.5) * 3.0, () => stampRun(L.text, pad + 1, y + hcap, subBase, hf, rng, { rot: 4.6, dy: 0.07, wander: 0.03 }));
-      const arrowY = L.tag ? yc - blockH / 2 + tagH + gap + cap / 2 : yc - blockH / 2 + cap / 2;
-      arrow(ax - arrowS * 0.2, arrowY - arrowS * 0.5, arrowS, Math.max(2.2, subBase * 0.2), rng);
+    if (P) {
+      const nameSize = P.ns, nf = '400 ' + nameSize + 'px ' + FONT_BIG, cap = capH(nameSize, nf);
+      const tagStr = L.tag ? '[' + L.tag + ']' : '';
+      const nameW = measureRun(L.name, nameSize, nf, 0), gapN = nameSize * 0.42;
+      const tagW = tagStr ? measureRun(tagStr, nameSize, nf, 0) : 0, lineW = nameW + (tagStr ? gapN + tagW : 0);
+      const hf = '700 ' + P.sub + 'px ' + FONT_MONO, hcap = capH(P.sub, hf);
+      const blockH = cap + (L.text ? P.gap + hcap : 0), y = yc - blockH / 2, by = y + cap;
+      turned(pad + lineW / 2, y + cap / 2, (rng() - 0.5) * 3.0, () => {
+        stampRun(L.name, pad, by, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 });
+        if (tagStr) stampRun(tagStr, pad + nameW + gapN, by + (rng() - 0.5) * 2, nameSize, nf, rng, { rot: 3.6, dy: 0.05, skew: 0.065 });
+      });
+      if (L.text) turned(pad + 40, by + P.gap + hcap / 2, (rng() - 0.5) * 3.0, () => stampRun(L.text, pad + 1, by + P.gap + hcap, P.sub, hf, rng, { rot: 4.6, dy: 0.07, wander: 0.03 }));
+      arrow(axBase - P.arrowS * 0.2, y + cap / 2 - P.arrowS * 0.5, P.arrowS, Math.max(2.2, P.sub * 0.2), rng);
+      return;
     }
+
   });
 
   // the bottom bar: SEE NEXT, PORTFOLIO and CV, centred under a rule and between the rule and the border
@@ -368,12 +350,13 @@ function build() {
   plate.setSize(W, H); plate.setRect(rect.x, rect.y, rect.w, rect.h);
   const L = layout();
   rows = L.rows.map(bent); nextRows = L.next.map(bent);
-  plate.setLook(rect.w < 640 ? { faceCr: 0.22, faceGrain: 0.85, soft: 1, trench: 1, tiltK: 1 } : { faceCr: 0.6, faceGrain: 0.85, soft: 1, trench: 0.25, tiltK: 0 });
+  plate.setLook(rect.w < 640 ? { faceCr: 0.22, faceGrain: 0.85, soft: 1, trench: 1, tiltK: 1, edge: 1.5 } : { faceCr: 0.6, faceGrain: 0.85, soft: 1, trench: 0.25, tiltK: 0, edge: 1.5 });
   plate.setMask(maskCv, bakeScale);
   // the real links, over the stamped text
   linksEl.textContent = '';
   const mk = (box, href, label, key) => {
     const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', label + ', opens in a new tab');
+    if (/^mailto:/.test(href)) { a.removeAttribute('target'); a.removeAttribute('rel'); a.setAttribute('aria-label', label + ', opens your mail app'); }
     if (key) { a.target = '_top'; a.removeAttribute('rel'); a.dataset.go = key; a.setAttribute('aria-label', label); }
     a.style.left = (rect.x + box.x) + 'px'; a.style.top = (rect.y + box.y) + 'px'; a.style.width = box.w + 'px'; a.style.height = box.h + 'px';
     const s = document.createElement('span'); s.className = 'sr'; s.textContent = label; a.appendChild(s);
@@ -433,7 +416,7 @@ function step(now) {
   const tl = reduce.matches ? { x: 0, y: 0 } : { x: tilt.x, y: tilt.y };
   plate.update(t, {
     light: { x: light.x, y: light.y }, tilt: tl, power: contrast.matches ? 1.3 : power,
-    ambient: contrast.matches ? 0.22 : (idle ? 0.060 : 0.050), hover: hoverEl ? hoverEl._uv : null, hoverA,
+    ambient: contrast.matches ? 0.22 : (idle ? 0.144 : 0.12), hover: hoverEl ? hoverEl._uv : null, hoverA,
     steps: coarse.matches ? 7 : 10, lightZ: 0.22 + 0.04 * (power - 1),
   });
   plate.render();
