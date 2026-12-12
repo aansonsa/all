@@ -77,7 +77,7 @@ const applyMotion = () => { reduce = rmq.matches || userPause; BB.forEach(b => {
 if (rmq.addEventListener) rmq.addEventListener('change', applyMotion);
 pauseBtn.addEventListener('click', () => { userPause = !userPause; pauseBtn.textContent = userPause ? 'Resume animation' : 'Pause animation'; live.textContent = userPause ? 'Animation paused' : 'Animation resumed'; applyMotion(); });
 const stage = document.getElementById('stage'), canvas = document.getElementById('gl'), exitBtn = document.getElementById('exit'),
-      note = document.getElementById('note'), noteText = document.getElementById('noteText'), goLink = document.getElementById('go'), live = document.getElementById('live'), h1 = document.getElementById('h1');
+      note = document.getElementById('note'), noteText = document.getElementById('noteText'), goLink = document.getElementById('go'), live = document.getElementById('live');
 
 /* ---------------------------------------------------------------- renderer */
 let renderer;
@@ -743,8 +743,8 @@ function showNote(b) { // no text note any more, only the fallback button off th
 }
 
 /* ---------------------------------------------------------------- frame loop */
-let t0 = performance.now(), tNow = 0, frameN = 0, accDt = 0;
-const sway = new THREE.Vector2(), mouseS = new THREE.Vector2();
+let t0 = performance.now(), tNow = 0, frameN = 0;
+const mouseS = new THREE.Vector2();
 /* the pointer drop, ported from the liquid blob on the portfolio page: a core and three satellites, sizes in screen heights */
 const BLOB = {rest:0.068, hover:0.12, press:0.048, clamp:0.5, idle:450, sat:[{f:0.17, b:0.046, o:0.039, w:0.0011, p:0}, {f:0.105, b:0.035, o:0.054, w:-0.0008, p:2.1}, {f:0.07, b:0.025, o:0.064, w:0.0014, p:4.2}]}; // a fifth smaller than in version 3
 const bl = {lx:9, ly:9, r:BLOB.rest, s:0, life:0, clk:0, sx:[9, 9, 9], sy:[9, 9, 9]};
