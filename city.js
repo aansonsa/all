@@ -157,7 +157,7 @@ export function createCity(THREE, base = 'riga/') {
         mask.w = c.width; mask.h = c.height; mask.a = a;
       } catch (e) { /* no pixels to read: the board counts as solid */ }
       done();
-    }, undefined, () => done())));
+    }, undefined, () => { P.started = null; done(); })));   // a failed file is forgotten, so the next loadCountry (every scene change) asks for it again
     return P;
   })());
   // starts the files of one country ('LV', 'DK', 'IT'); safe to call again, every file is fetched once. The promise settles when they have all arrived or failed.
