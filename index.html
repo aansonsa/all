@@ -1145,7 +1145,8 @@ function sweepStroke(u) {
 const clock = new THREE.Clock(); let prev = 0, raf = 0;
 /* the loop sleeps while the power is off, the glass has no size (no render target), the context is lost or the page is hidden. Exactly one chain: wake() does nothing while one is pending.
    It is called from setPower(true), from resize() once the size is real, from the visibilitychange event and from webglcontextrestored. */
-const asleep = () => document.hidden || !powered || lost || (renderer && !rt);
+let inView = true;   // false while the page is scrolled or moved out of the viewport (Readymag keeps the neighbour pages mounted)
+const asleep = () => document.hidden || !inView || !powered || lost || (renderer && !rt);
 function wake() { if (raf || asleep()) return; prev = clock.getElapsedTime(); raf = requestAnimationFrame(frame); }
 function frame() {
   raf = 0;
@@ -1257,6 +1258,8 @@ function frame() {
 }
 
 document.addEventListener('visibilitychange', wake);
+/* the page being on screen: an off-screen host (a neighbour page of the Readymag site, display:none, a window moved away) lets the loop sleep, coming back wakes it */
+if (window.IntersectionObserver) new IntersectionObserver((es) => { inView = es[es.length - 1].isIntersecting; if (inView) wake(); }).observe(document.documentElement);
 /* a lost GL context (a GPU reset, memory pressure): stop drawing and show the plain HTML card and sheet, the same fallback as when WebGL can not be created.
    When the browser gives the context back, three.js rebuilds its own GL state; the render target is made again here and the loop and the painted text resume. */
 if (renderer) {

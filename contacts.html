@@ -542,12 +542,15 @@ pauseBtn.addEventListener('click', () => {
   kick();
 });
 document.addEventListener('visibilitychange', kick);
+// the page being on screen: an off-screen host (a neighbour page of the Readymag site) lets the loop sleep, coming back wakes it
+let inView = true;
+if (window.IntersectionObserver) new IntersectionObserver((es) => { inView = es[es.length - 1].isIntersecting; if (inView) kick(); }).observe(document.documentElement);
 // a host that is shown again after display:none keeps the window size, so no resize event comes: the canvas getting a size again wakes the loop
 if (window.ResizeObserver) new ResizeObserver(() => kick()).observe(canvas);
 
 function step(now) {
   raf = 0;
-  if (document.hidden || lost || innerWidth < 2 || innerHeight < 2 || !canvas.clientWidth) return;   // nothing to draw (tab hidden, window 0x0, host display:none): sleep until kick() (visibilitychange, a resize that builds, the canvas getting a size again, the pointer)
+  if (document.hidden || !inView || lost || innerWidth < 2 || innerHeight < 2 || !canvas.clientWidth) return;   // nothing to draw (tab hidden, window 0x0, host display:none): sleep until kick() (visibilitychange, a resize that builds, the canvas getting a size again, the pointer)
   // never let a stray NaN live in the state: it would blank the whole sheet
   if (!isFinite(tilt.x + tilt.y + tilt.tx + tilt.ty + light.x + light.y + light.tx + light.ty + power + hoverA)) { tilt = { x: 0, y: 0, tx: 0, ty: 0 }; light.x = light.tx = 0.5; light.y = light.ty = 0.4; power = 1; hoverA = 0; }
   const t = (now - t0) / 1000, dt = Math.min(0.1, (now - (step._p || now)) / 1000) || 0; step._p = now;
